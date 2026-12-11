@@ -4,7 +4,7 @@ Use Zwift Click v2 controllers with [MyWhoosh](https://mywhoosh.com) on a Mac, a
 
 ![The two Click v2 controllers and the ride data above a full-screen video](docs/hero.png)
 
-*Illustration: drawn controllers and background, real overlay with example values.*
+*Illustration: drawn controllers and loading screen, real overlay with example values.*
 
 - **Shift gears** in MyWhoosh from the controllers.
 - **See your ride data above any app**: power and power zone, heart rate, cadence, speed, distance, time, grade, the elevation ahead and the current gear.
