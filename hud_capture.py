@@ -14,11 +14,6 @@ def has_permission() -> bool:
     return bool(Quartz.CGPreflightScreenCaptureAccess())
 
 
-def request_permission() -> None:
-    """Show the macOS prompt; the permission belongs to the app running this script."""
-    Quartz.CGRequestScreenCaptureAccess()
-
-
 def find_window() -> int | None:
     """Return the id of the biggest MyWhoosh window."""
     best, best_area = None, 600 * 300

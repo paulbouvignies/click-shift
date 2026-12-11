@@ -21,7 +21,6 @@ This is a personal project, tested on one MacBook (Apple silicon, macOS 27, 1512
 - A Mac with macOS 14 or later
 - Two Zwift Click v2 controllers
 - MyWhoosh, full screen or maximised
-- [Hammerspoon](https://www.hammerspoon.org), which sends the keys and draws the overlay
 - Python 3.12 or later
 - Xcode command line tools (`xcode-select --install`)
 
@@ -36,22 +35,14 @@ This is a personal project, tested on one MacBook (Apple silicon, macOS 27, 1512
    .venv/bin/pip install -r requirements.txt
    ```
 
-2. Add this line to `~/.hammerspoon/init.lua`, with the real path, then choose **Reload Config** in the Hammerspoon menu:
-
-   ```lua
-   dofile("/path/to/click-shift/click_shift.lua")
-   ```
-
-   Hammerspoon needs the Accessibility permission.
-
-3. Build the app and open it:
+2. Build the app and open it:
 
    ```sh
    sh launcher/build.sh
    open "Click Shift.app"
    ```
 
-4. Allow Bluetooth and Screen Recording for Click Shift when macOS asks, then quit and reopen the app.
+3. Allow Bluetooth, Screen Recording and Accessibility: the guide in the app shows what is missing and opens the right settings. Then quit and reopen the app.
 
 Keep `Click Shift.app` in the project folder: it runs the files next to it.
 
@@ -79,8 +70,9 @@ Default buttons:
 ## How it works
 
 ```
-Click v2 ──Bluetooth──> click_shift.py ──HTTP──> Hammerspoon ──> keys, overlay
-MyWhoosh window ──picture──> hud_reader.py ──^
+Click v2 ─────────Bluetooth──> click_shift.py ──┐
+                                                ├──> Click Shift.app ──> keys, overlay
+MyWhoosh window ──picture──> hud_reader.py ─────┘
 ```
 
 | File | Role |
@@ -88,11 +80,11 @@ MyWhoosh window ──picture──> hud_reader.py ──^
 | `click_shift.py` | Controller connection, button actions, local server for the window |
 | `hud_capture.py` | Takes a picture of the MyWhoosh window every second, even when it is hidden |
 | `hud_reader.py` | Reads the values by comparing digits with the HUD font |
-| `click_shift.lua`, `hud.lua` | Hammerspoon side: keys and overlay |
-| `ui.html`, `launcher/` | App window and its small Swift host |
-| `tools/` | Rebuild the overlay icons and fonts |
+| `launcher/` | The app, in Swift: window, overlay, keys and permissions. It starts the Python script |
+| `ui.html` | Page shown in the window |
+| `tools/` | Rebuild the overlay fonts |
 
-Pictures of the game are read in memory and are never saved or sent. Both servers only listen on your Mac (ports 8787 and 8788).
+Pictures of the game are read in memory and are never saved or sent. The local server only listens on your Mac (port 8787).
 
 Run the tests with:
 
@@ -110,7 +102,8 @@ Run the tests with:
 
 ## Troubleshooting
 
-- **No overlay**: press `Ctrl+Alt+H`, check that Hammerspoon is running, and that Screen Recording is allowed for Click Shift.
+- **No overlay**: press `Ctrl+Alt+H`, and check that Screen Recording is allowed for Click Shift.
+- **Buttons do nothing**: check that Accessibility is allowed for Click Shift.
 - **A dash instead of a value**: the value could not be read. Make the MyWhoosh window full screen.
 - **macOS asks for permissions after each build**: without an Apple Development certificate, each build counts as a new app.
 - **Anything else**: look in `click-shift.log`, in the project folder.

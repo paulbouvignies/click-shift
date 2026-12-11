@@ -55,6 +55,11 @@
   #welcome li.done i { background:#262c3a; color:#ffd23f; }
   #welcome li strong { display:block; font-size:16px; line-height:1.35; }
   #welcome li span { color:#4f3d10; }
+  #welcome:has(#step-permissions:not([hidden])) svg.puck { width:130px; }
+  #step-permissions i { background:#d23b3b; border-color:#d23b3b !important; color:#fff; }
+  #step-permissions .allow { display:flex; gap:8px; margin-top:7px; }
+  #step-permissions button { background:#fff8; border:1.5px solid #262c3a; color:#262c3a; font-weight:600; padding:4px 11px; }
+  #step-permissions button:disabled { opacity:1; border-color:transparent; background:transparent; padding-left:0; }
   #welcome .go { display:flex; gap:12px; margin-top:24px; }
   #welcome .go button { margin:0; font-size:15px; font-weight:600; padding:10px 20px; border-radius:9px; border:2px solid #262c3a; background:transparent; color:#262c3a; }
   #welcome .go button.main { background:#262c3a; color:#fff; }
@@ -70,6 +75,8 @@
   <div class="pair"><div data-side="left" data-s="scanning"></div><div data-side="right" data-s="scanning"></div></div>
   <h1></h1>
   <ol>
+    <li id="step-permissions" hidden><i>!</i><div><strong>Autorise Click Shift</strong><span>Active Click Shift dans chaque liste, puis rouvre l’app.</span>
+      <div class="allow"><button data-p="bluetooth"></button><button data-p="screen"></button><button data-p="accessibility"></button></div></div></li>
     <li id="step-pucks"><i>1</i><div><strong>Réveille tes manettes</strong><span></span></div></li>
     <li id="step-game"><i>2</i><div><strong>Ouvre MyWhoosh</strong><span></span></div></li>
     <li id="step-ride"><i>3</i><div><strong>Lance une balade</strong><span></span></div></li>
@@ -235,6 +242,17 @@
     document.querySelector("#welcome h1").textContent = pair && riding ? "Tout est prêt, bonne route" : pair ? "Manettes connectées" : "Connecte tes manettes";
     document.getElementById("open").textContent = open ? "Aller à MyWhoosh" : "Ouvrir MyWhoosh";
   }
+  // called by the app (launcher/main.swift)
+  const PERMISSIONS = { bluetooth: "Bluetooth", screen: "Enregistrement de l’écran", accessibility: "Accessibilité" };
+  function showPermissions(allowed) {
+    for (const [name, label] of Object.entries(PERMISSIONS)) {
+      const button = document.querySelector(`[data-p="${name}"]`);
+      button.disabled = allowed[name];
+      button.textContent = (allowed[name] ? "✓ " : "") + label;
+    }
+    document.getElementById("step-permissions").hidden = Object.values(allowed).every(Boolean);
+  }
+  document.querySelectorAll("[data-p]").forEach(button => button.onclick = () => webkit.messageHandlers.app.postMessage(button.dataset.p));
   function showView(welcome) {
     document.getElementById("welcome").hidden = !welcome;
     document.querySelector("main").inert = document.querySelector("footer").inert = welcome;

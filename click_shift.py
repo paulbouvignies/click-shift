@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Zwift Click v2 -> MyWhoosh gear shifting.
 
-Connects to the Zwift Click v2 pucks over BLE, decodes button presses and
-sends the MyWhoosh keyboard shortcuts (K = shift up, I = shift down) to the
-frontmost app, plus media keys (volume, play/pause). Keys are sent by
-Hammerspoon (see HAMMERSPOON_URL). Mapping: buttons.json,
-written by the app window (defaults: DEFAULT_MAPPING).
+Connects to the Zwift Click v2 pucks over BLE, decodes button presses and reads
+the MyWhoosh HUD. It is started by the Click Shift app (launcher/), which sends
+the keys and draws the overlay: see emit(). Mapping: buttons.json, written by
+the app window (defaults: DEFAULT_MAPPING).
 
 Protocol notes come from OpenBikeControl/bikecontrol (lib/bluetooth/devices/zwift):
 - pucks advertise manufacturer id 0x094A, first byte 0x0A = right, 0x0B = left
@@ -21,12 +20,12 @@ Protocol notes come from OpenBikeControl/bikecontrol (lib/bluetooth/devices/zwif
 import asyncio
 import json
 import logging
+import os
 import re
 import subprocess
 import sys
 import threading
 import time
-import urllib.request
 from pathlib import Path
 
 from bleak import BleakClient, BleakScanner
@@ -73,11 +72,8 @@ SIDE_BUTTONS = {
     "right": {"a", "b", "y", "z", "plus"},
 }
 
-# Actions run by Hammerspoon (click_shift.lua),
-# which already has the Accessibility permission needed to send keys.
-HAMMERSPOON_URL = "http://127.0.0.1:8788/"
-
-# Hammerspoon action -> label shown in the window. "key:x" sends the key x to MyWhoosh.
+# Action run by the app (launcher/Keys.swift) -> label shown in the window.
+# "key:x" sends the key x to MyWhoosh.
 ACTION_LABELS = {
     "shift_up": "Vitesse +",     # MyWhoosh key K
     "shift_down": "Vitesse −",   # MyWhoosh key I
@@ -100,8 +96,10 @@ DEFAULT_MAPPING = {
 # Choices made in the window; DEFAULT_MAPPING is used while this file does not exist.
 MAPPING_FILE = Path(__file__).with_name("buttons.json")
 
-# Seconds between two readings of the MyWhoosh HUD (overlay drawn by Hammerspoon).
+# Seconds between two readings of the MyWhoosh HUD .
 HUD_INTERVAL = 1.0
+# After a gear change, read again this soon: MyWhoosh needs a moment to show the new gear.
+HUD_SHIFT_DELAY = 0.25
 # Keep the last good value this long (seconds) when a reading fails.
 HUD_HOLD = 4
 # None of these can be read: no ride is running.
@@ -259,19 +257,23 @@ async def handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWriter
         writer.close()
 
 
-def send_to_hammerspoon(action: str) -> None:
-    try:
-        with urllib.request.urlopen(HAMMERSPOON_URL + action, timeout=1) as response:
-            response.read()
-    except OSError as exc:
-        log.error("Hammerspoon action %s failed: %s (is Hammerspoon running?)", action, exc)
+emit_lock = threading.Lock()
+shifted = asyncio.Event()  # a gear change was sent: read the HUD without waiting
+
+
+def emit(message: dict) -> None:
+    """Send one message to the app: a JSON line on the standard output (the log uses stderr)."""
+    with emit_lock:
+        print(json.dumps(message), flush=True)
 
 
 def run_action(button: str) -> str | None:
     action = mapping.get(button)
     if action is None:
         return None
-    threading.Thread(target=send_to_hammerspoon, args=(action.replace(":", "/"),), daemon=True).start()
+    emit({"action": action})
+    if action in ("shift_up", "shift_down"):
+        shifted.set()
     return ACTION_LABELS.get(action, action)
 
 
@@ -445,7 +447,7 @@ hud_last: dict[str, tuple] = {}  # name -> value, time of reading
 
 
 def send_hud() -> dict | None:
-    """Read the HUD once and send the values to the Hammerspoon overlay."""
+    """Read the HUD once and send the values to the overlay."""
     picture = hud_capture.capture()
     if picture is None:
         return None
@@ -458,16 +460,13 @@ def send_hud() -> dict | None:
             hud_last[name] = (value, now)
         elif name in hud_last and now - hud_last[name][1] < HUD_HOLD:
             values[name] = hud_last[name][0]
-    request = urllib.request.Request(HAMMERSPOON_URL + "hud", data=json.dumps(values).encode(), method="POST")
-    with urllib.request.urlopen(request, timeout=1) as response:
-        response.read()
+    emit({"hud": values})
     return values
 
 
 async def run_hud() -> None:
     if not hud_capture.has_permission():
-        log.warning("HUD overlay off: allow Screen Recording for the app running this script (Click Shift), then restart it")
-        hud_capture.request_permission()
+        log.warning("HUD overlay off: allow Screen Recording for Click Shift, then reopen it")
         hub.set_game("permission")
         return
     last_error = None
@@ -483,7 +482,21 @@ async def run_hud() -> None:
                 log.warning("hud: %s", exc)
             last_error = str(exc)
             hub.set_game("error")
-        await asyncio.sleep(HUD_INTERVAL)
+        try:
+            await asyncio.wait_for(shifted.wait(), timeout=HUD_INTERVAL)
+            await asyncio.sleep(HUD_SHIFT_DELAY)
+        except asyncio.TimeoutError:
+            pass
+        shifted.clear()
+
+
+async def stop_with_app() -> None:
+    """Quit when the app is gone, even after a crash, so that the controllers and the port are free."""
+    parent = os.getppid()
+    while os.getppid() == parent:
+        await asyncio.sleep(1)
+    log.info("the app is closed, stopping")
+    os._exit(0)
 
 
 async def main() -> None:
@@ -494,7 +507,7 @@ async def main() -> None:
         subprocess.Popen(["open", url])
     log.info("scanning: press a button on each Click to wake it up")
     async with server:
-        await asyncio.gather(discover_and_run(), run_hud())
+        await asyncio.gather(discover_and_run(), run_hud(), stop_with_app())
 
 
 if __name__ == "__main__":
