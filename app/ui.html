@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html>
 <head>
 <meta charset="utf-8">
 <title>Click Shift</title>
@@ -13,13 +13,23 @@
   svg.puck { width:min(270px, 38vw, 40vh); height:auto; filter:drop-shadow(0 10px 14px rgb(0 0 0 / .35)); transition:opacity .3s; }
   section:not([data-s="connected"]) svg.puck { opacity:.5; }
   .state { margin-top:10px; font-weight:600; }
+  .state b { font-weight:600; }
   .state span { font-weight:400; color:var(--dim); }
   .led { fill:#4a4f57; }
   [data-s="connected"] .led { fill:#19e3e6; }
   [data-s="scanning"] .led, [data-s="connecting"] .led, [data-s="resetting"] .led { fill:#f5b83d; animation:blink 1.2s infinite; }
   [data-s="locked"] .led, [data-s="disconnected"] .led, [data-s="off"] .led { fill:#ff5d5d; }
   @keyframes blink { 50% { opacity:.25; } }
-  @media (prefers-reduced-motion: reduce) { .led { animation:none !important; } }
+  .pair > div, main section { perspective:700px; }
+  body.enter #welcome [data-side="left"] svg.puck { animation:roll-in .8s cubic-bezier(.2,.8,.3,1) backwards; --from:-170px; --turn:-150deg; }
+  body.enter #welcome [data-side="right"] svg.puck { animation:roll-in .8s cubic-bezier(.2,.8,.3,1) backwards; --from:170px; --turn:150deg; }
+  @keyframes roll-in { from { transform:translateX(var(--from)) rotate(var(--turn)); opacity:0; } }
+  body:not(.settings) #welcome [data-side="left"] svg.puck, body.settings #left svg.puck { view-transition-name:left; }
+  body:not(.settings) #welcome [data-side="right"] svg.puck, body.settings #right svg.puck { view-transition-name:right; }
+  ::view-transition-group(*) { animation-duration:.38s; animation-timing-function:cubic-bezier(.3,.7,.2,1); }
+  dialog[open] { animation:open .18s ease-out; }
+  @keyframes open { from { transform:scale(.94); opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { .led, svg.puck, dialog { animation:none !important; } }
 
   .b { transition:transform .12s; transform-box:fill-box; transform-origin:center; }
   .b.on { transform:scale(.9); }
@@ -37,6 +47,8 @@
   footer button { white-space:nowrap; }
   button:disabled { opacity:.45; }
   select:focus-visible, button:focus-visible { outline:3px solid #19c7ca; outline-offset:1px; }
+  #language { position:fixed; top:8px; right:12px; z-index:2; flex:none; height:24px; background:transparent; border-color:transparent; color:inherit; }
+  body:not(.settings) #language { color:#262c3a; color-scheme:light; }
   svg .b { cursor:pointer; }
   dialog { margin:auto; border:1px solid var(--line); border-radius:12px; padding:22px 26px; background:var(--bg); color:var(--text); text-align:center; width:330px; }
   dialog::backdrop { background:rgb(0 0 0 / .4); }
@@ -67,29 +79,31 @@
   #welcome .go button:focus-visible { outline-color:#fff; }
 
   footer { border-top:1px solid var(--line); padding:10px 20px; color:var(--dim); display:flex; align-items:center; gap:8px; }
+  #game { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   footer strong { color:var(--text); font-weight:600; }
   .ok { color:var(--ok); } .wait { color:var(--wait); } .bad { color:var(--bad); }
 </style>
 </head>
-<body>
+<body class="enter">
 <div id="welcome">
   <div class="pair"><div data-side="left" data-s="scanning"></div><div data-side="right" data-s="scanning"></div></div>
   <h1></h1>
   <ol>
-    <li id="step-permissions" hidden><i>!</i><div><strong>Autorise Click Shift</strong><span>Active Click Shift dans chaque liste, puis rouvre l’app.</span>
+    <li id="step-permissions" hidden><i>!</i><div><strong data-t="allow"></strong><span data-t="allow_text"></span>
       <div class="allow"><button data-p="bluetooth"></button><button data-p="screen"></button><button data-p="accessibility"></button></div></div></li>
-    <li id="step-pucks"><i>1</i><div><strong>Réveille tes manettes</strong><span></span></div></li>
-    <li id="step-game"><i>2</i><div><strong>Ouvre MyWhoosh</strong><span></span></div></li>
-    <li id="step-ride"><i>3</i><div><strong>Lance une balade</strong><span></span></div></li>
+    <li id="step-pucks"><i>1</i><div><strong data-t="wake"></strong><span></span></div></li>
+    <li id="step-game"><i>2</i><div><strong data-t="game"></strong><span></span></div></li>
+    <li id="step-ride"><i>3</i><div><strong data-t="ride"></strong><span></span></div></li>
   </ol>
-  <div class="go"><button id="open" class="main">Ouvrir MyWhoosh</button><button id="setup">Régler les boutons</button></div>
+  <div class="go"><button id="open" class="main"></button><button id="setup" data-t="setup"></button></div>
 </div>
 <main>
   <section id="left" data-side="left" data-s="scanning"></section>
   <section id="right" data-side="right" data-s="scanning"></section>
 </main>
-<footer><strong>MyWhoosh</strong><span id="game">…</span><label><input type="checkbox" id="auto"> Ouvrir MyWhoosh au lancement</label><button id="reset">Boutons par défaut</button><button id="help">Aide</button></footer>
-<dialog id="ask"><strong>Appuie sur la touche à envoyer à MyWhoosh</strong><p></p><button>Annuler</button></dialog>
+<footer><strong>MyWhoosh</strong><span id="game">…</span><label><input type="checkbox" id="auto"><span data-t="auto"></span></label><button id="reset" data-t="reset"></button><button id="help" data-t="help"></button></footer>
+<select id="language"></select>
+<dialog id="ask"><strong data-t="ask"></strong><p></p><button data-t="cancel"></button></dialog>
 
 <svg width="0" height="0" style="position:absolute"><defs>
   <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b3e43"/><stop offset=".55" stop-color="#25272b"/><stop offset="1" stop-color="#17181b"/></linearGradient>
@@ -107,22 +121,14 @@
 </defs></svg>
 
 <script>
-  const TITLES = { left: "Gauche", right: "Droite" };
   const KEYS = { up: "▲", down: "▼", left: "◀", right: "▶", minus: "−", plus: "+", a: "A", b: "B", y: "Y", z: "Z" };
-  const STATUS = {
-    scanning: "Appuie sur un bouton pour la réveiller", connecting: "Connexion…", connected: "Connectée",
-    locked: "Verrouillée, redémarrage…", resetting: "Connectée", disconnected: "Déconnectée", off: "Bluetooth désactivé",
-  };
-  const GAME = {
-    reading: ["ok", "Valeurs lues, HUD actif"], waiting: ["wait", "Ouvert, aucune balade en cours"], closed: ["", "Fermé"],
-    permission: ["bad", "Autorise Click Shift dans Réglages Système > Enregistrement de l’écran, puis rouvre l’app"],
-    error: ["bad", "Lecture impossible"],
-  };
+  const GAME_STYLE = { reading: "ok", waiting: "wait", permission: "bad", error: "bad" };
   const pucks = {};
   let game = "closed";
   const ORDER = { left: ["up", "down", "left", "right", "minus"], right: ["y", "z", "a", "b", "plus"] };
-  const KEY_NAMES = { up: "↑", down: "↓", left: "←", right: "→", space: "Espace" };
-  let config = { mapping: {}, defaults: {}, actions: [] };
+  const KEY_NAMES = { up: "↑", down: "↓", left: "←", right: "→" };
+  let config = { mapping: {}, defaults: {}, actions: [], texts: {}, languages: [] };
+  const t = (key, values = {}) => (config.texts[key] ?? "").replace(/\{(\w+)\}/g, (_, name) => values[name]);
 
   const arrow = (name, x, y, turn) => `<g class="b" data-b="${name}"><circle class="glow" cx="${x}" cy="${y}" r="21" fill="#19c7ca"/>
     <path transform="translate(${x} ${y}) rotate(${turn})" d="M-8 4 0-4 8 4" fill="none" stroke="#f2f3f4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
@@ -139,29 +145,36 @@
   };
 
   for (const side of ["left", "right"]) {
-    const drawing = `<svg class="puck" viewBox="-6 -4 252 282" role="img" aria-label="Manette ${TITLES[side]}">
+    const drawing = `<svg class="puck" viewBox="-6 -4 252 282" aria-hidden="true">
       <use href="#body"/><rect class="led" x="109" y="28" width="22" height="6" rx="3"/>${BUTTONS[side]}</svg>`;
     document.querySelector(`#welcome [data-side="${side}"]`).innerHTML = drawing;
     document.getElementById(side).innerHTML = `${drawing}
-      <p class="state">${TITLES[side]} <span></span></p><ul></ul>`;
+      <p class="state"><b data-t="${side}"></b> <span></span></p><ul></ul>`;
   }
 
   for (const side of ["left", "right"]) {
     document.querySelector(`#${side} ul`).innerHTML = ORDER[side].map(name =>
-      `<li data-b="${name}"><b>${KEYS[name]}</b><select aria-label="Action du bouton ${KEYS[name]}"></select></li>`).join("");
+      `<li data-b="${name}"><b>${KEYS[name]}</b><select></select></li>`).join("");
   }
   const selectOf = name => document.querySelector(`li[data-b="${name}"] select`);
 
   function showConfig() {
+    document.documentElement.lang = config.language;
+    document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
+    const language = document.getElementById("language");
+    language.replaceChildren(...config.languages.map(([id, name]) => new Option(name, id)));
+    language.value = config.language;
+    language.setAttribute("aria-label", t("language"));
     for (const name of Object.keys(KEYS)) {
       const select = selectOf(name), action = config.mapping[name] || "";
-      select.replaceChildren(new Option("Aucune action", ""), ...config.actions.map(([id, label]) => new Option(label, id)));
+      select.replaceChildren(new Option(t("none"), ""), ...config.actions.map(id => new Option(t(id), id)));
       if (action.startsWith("key:")) {
         const key = action.slice(4);
-        select.add(new Option(`Touche ${KEY_NAMES[key] || key.toUpperCase()} dans MyWhoosh`, action));
+        select.add(new Option(t("key", { key: key === "space" ? t("space") : KEY_NAMES[key] || key.toUpperCase() }), action));
       }
-      select.add(new Option("Autre touche MyWhoosh…", "ask"));
+      select.add(new Option(t("other_key"), "ask"));
       select.value = action;
+      select.setAttribute("aria-label", t("action_of", { key: KEYS[name] }));
       select.classList.toggle("none", !action);
     }
     const sorted = o => JSON.stringify(Object.entries(o).sort());
@@ -180,7 +193,7 @@
   let asking = null;
   function askKey(name) {
     asking = name;
-    askText.className = ""; askText.textContent = "Lettre, chiffre, flèche ou espace";
+    askText.className = ""; askText.textContent = t("ask_text");
     ask.showModal();
   }
   ask.querySelector("button").onclick = () => ask.close();
@@ -191,7 +204,7 @@
     const key = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", " ": "space" }[e.key] || e.key.toLowerCase();
     if (!/^([a-z0-9]|up|down|left|right|space)$/.test(key)) {
       if (e.key === "Shift") return;
-      askText.className = "bad"; askText.textContent = "Cette touche n’est pas possible. Choisis une lettre, un chiffre, une flèche ou espace.";
+      askText.className = "bad"; askText.textContent = t("ask_bad");
       return;
     }
     assign(asking, "key:" + key);
@@ -209,17 +222,37 @@
   });
   document.getElementById("reset").onclick = () => save(config.defaults);
 
+  // Motion: only when something happens, and none with the "reduce motion" setting of the Mac.
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const drawings = side => document.querySelectorAll(`[data-side="${side}"] svg.puck`);
+  function move(elements, frames, options) {
+    if (!still.matches) elements.forEach(e => e.animate(frames, { easing: "cubic-bezier(.2,.8,.3,1)", ...options }));
+  }
+  let ready = false;
+  // the controllers are round: they roll like wheels when the ride is ready
+  function roll() {
+    move(drawings("left"), { rotate: ["0deg", "360deg"] }, { duration: 900 });
+    move(drawings("right"), { rotate: ["0deg", "360deg"] }, { duration: 900, delay: 90 });
+  }
+  const hop = side => move(drawings(side), { scale: [1, 1.07, 1] }, { duration: 420 });
+  // the controller leans towards the button, as under a thumb
+  const LEAN = { up: "1 0 0 11deg", y: "1 0 0 11deg", down: "1 0 0 -11deg", b: "1 0 0 -11deg", minus: "1 0 0 -15deg", plus: "1 0 0 -15deg",
+                 left: "0 1 0 -11deg", z: "0 1 0 -11deg", right: "0 1 0 11deg", a: "0 1 0 11deg" };
+  const lean = (side, name) => move(drawings(side), { rotate: ["1 0 0 0deg", LEAN[name], LEAN[name].replace(/\S+$/, "0deg")] }, { duration: 300 });
+
   function light(side, name, on) {
     document.querySelectorAll(`[data-side="${side}"] [data-b="${name}"]`).forEach(e => e.classList.toggle("on", on));
   }
   function showPuck(puck) {
+    const before = pucks[puck.side]?.status;
     pucks[puck.side] = puck;
+    if (puck.status === "connected" && before && !["connected", "resetting"].includes(before)) hop(puck.side);
     const section = document.getElementById(puck.side);
     // the left puck restarts every 40 s: not worth showing
     const status = puck.status === "resetting" ? "connected" : puck.status;
     document.querySelectorAll(`[data-side="${puck.side}"]`).forEach(e => e.dataset.s = status);
-    const battery = puck.battery == null || puck.status !== "connected" ? "" : `, batterie ${puck.battery} %`;
-    section.querySelector(".state span").textContent = STATUS[puck.status] + battery;
+    const battery = puck.battery == null || puck.status !== "connected" ? "" : ", " + t("battery", { n: puck.battery });
+    section.querySelector(".state span").textContent = t("status_" + status) + battery;
     for (const e of section.querySelectorAll("svg .b")) light(puck.side, e.dataset.b, puck.pressed.includes(e.dataset.b));
     showWelcome();
   }
@@ -229,59 +262,68 @@
     const open = ["waiting", "reading"].includes(game), riding = game === "reading";
     const step = (id, done, number, text) => {
       const e = document.getElementById(id);
+      if (done && !e.classList.contains("done")) move([e.querySelector("i")], { scale: [.4, 1.25, 1] }, { duration: 380 });
       e.classList.toggle("done", done);
       e.querySelector("i").textContent = done ? "✓" : number;
       e.querySelector("span").textContent = text;
     };
-    step("step-pucks", pair, 1, pair ? "Les deux sont connectées."
-      : left ? "Gauche connectée. Appuie sur un bouton de la droite."
-      : right ? "Droite connectée. Appuie sur un bouton de la gauche."
-      : pucks.left?.status === "off" ? "Active le Bluetooth de ton Mac."
-      : "Appuie sur un bouton de chacune. Si rien ne se passe, ferme Zwift et BikeControl : une manette ne se connecte qu’à une app à la fois.");
-    step("step-game", open, 2, game === "permission" ? GAME.permission[1] + "." : open ? "MyWhoosh est ouvert." : "Connecte ton home trainer et ton cardio dans MyWhoosh, comme d’habitude.");
-    step("step-ride", riding, 3, riding ? "Tes valeurs sont lues." : "Passe ensuite sur ta vidéo : tes valeurs s’affichent par-dessus.");
-    document.querySelector("#welcome h1").textContent = pair && riding ? "Tout est prêt, bonne route" : pair ? "Manettes connectées" : "Connecte tes manettes";
-    document.getElementById("open").textContent = open ? "Aller à MyWhoosh" : "Ouvrir MyWhoosh";
+    const off = pucks.left?.status === "off";
+    step("step-pucks", pair, 1, t(pair ? "wake_both" : off ? "wake_off" : left ? "wake_right" : right ? "wake_left" : "wake_none"));
+    step("step-game", open, 2, t(open ? "game_done" : "game_todo"));
+    step("step-ride", riding, 3, t(riding ? "ride_done" : "ride_todo"));
+    document.querySelector("#welcome h1").textContent = t(pair && riding ? "ready" : pair ? "connected" : "connect");
+    if (pair && riding && !ready) roll();
+    ready = pair && riding;
+    document.getElementById("open").textContent = t(open ? "go" : "open");
   }
-  const PERMISSIONS = { bluetooth: "Bluetooth", screen: "Enregistrement de l’écran", accessibility: "Accessibilité" };
-  function showPermissions(allowed) {
-    for (const [name, label] of Object.entries(PERMISSIONS)) {
-      const button = document.querySelector(`[data-p="${name}"]`);
-      button.disabled = allowed[name];
-      button.textContent = (allowed[name] ? "✓ " : "") + label;
+  let allowed = { bluetooth: true, screen: true, accessibility: true };
+  function showPermissions() {
+    for (const button of document.querySelectorAll("[data-p]")) {
+      button.disabled = allowed[button.dataset.p];
+      button.textContent = (button.disabled ? "✓ " : "") + t(button.dataset.p);
     }
     document.getElementById("step-permissions").hidden = Object.values(allowed).every(Boolean);
   }
   document.querySelectorAll("[data-p]").forEach(button => button.onclick = () => send({ type: "allow", permission: button.dataset.p }));
   function showView(welcome) {
+    // the controllers grow or shrink from one view to the other
+    if (document.startViewTransition && !still.matches) document.startViewTransition(() => setView(welcome)); else setView(welcome);
+  }
+  function setView(welcome) {
+    document.body.classList.toggle("settings", !welcome);
     document.getElementById("welcome").hidden = !welcome;
     document.querySelector("main").inert = document.querySelector("footer").inert = welcome;
   }
   document.getElementById("setup").onclick = () => showView(false);
   document.getElementById("help").onclick = () => showView(true);
   document.getElementById("open").onclick = () => send({ type: "open-game" });
+  document.getElementById("language").onchange = e => send({ type: "language", language: e.target.value });
   const auto = document.getElementById("auto");
   auto.onchange = () => send({ type: "auto-open", on: auto.checked });
-  showView(true);
+  setView(true);
+  setTimeout(() => document.body.classList.remove("enter"), 1500);
 
   function flash(side, name) {
     light(side, name, true);
+    lean(side, name);
     setTimeout(() => { if (!pucks[side]?.pressed.includes(name)) light(side, name, false); }, 180);
   }
   function showGame(state) {
-    const [style, text] = GAME[state] || ["", "…"];
     const e = document.getElementById("game");
-    e.className = style; e.textContent = text;
+    e.className = GAME_STYLE[state] || ""; e.textContent = t("game_" + state);
     game = state;
     showWelcome();
   }
 
   function receive(m) {
-    if (m.type === "config") { config = m; auto.checked = m.autoOpen; showConfig(); }
+    if (m.type === "config") {
+      config = m; auto.checked = m.autoOpen;
+      showConfig(); showPermissions(); showGame(game); Object.values(pucks).forEach(showPuck);
+    }
     else if (m.type === "state") showPuck(m.puck);
     else if (m.type === "press") flash(m.side, m.button);
     else if (m.type === "game") showGame(m.state);
-    else if (m.type === "permissions") showPermissions(m.allowed);
+    else if (m.type === "permissions") { allowed = m.allowed; showPermissions(); };
   }
 </script>
 </body>

@@ -68,7 +68,7 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
         if action == "hud_toggle" {
             overlay.toggle()
         } else if !AXIsProcessTrusted() {  // macOS would drop the key without a word
-            overlay.showToast("Autorise Click Shift dans Réglages Système > Accessibilité")
+            overlay.showToast(text("need_accessibility"))
         } else if Keys.run(action), action == "shift_up" || action == "shift_down" {
             watcher.gearChanged()
         }
@@ -76,16 +76,15 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
 
     func changed(_ side: Side, _ state: ControllerState) {
         sendState(side, state)
-        let name = side == .left ? "gauche" : "droite"
         if let battery = state.battery, battery <= 15, lowBattery.insert(side).inserted {
-            overlay.showToast("Batterie faible, manette \(name) : \(battery) %")
+            overlay.showToast(text("low_\(side)", battery))
         }
         if state.status == "disconnected" {
             // warn during a ride only, and not for a short cut
             DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
                 guard let self, self.watcher.state == "reading",
                       ["disconnected", "scanning"].contains(self.controllers.state(of: side).status) else { return }
-                self.overlay.showToast("Manette \(name) déconnectée : appuie sur un de ses boutons")
+                self.overlay.showToast(text("lost_\(side)"))
             }
         }
     }
@@ -98,7 +97,9 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
     }
 
     func sendConfig() {
-        send(["type": "config", "mapping": mapping, "defaults": Buttons.defaults, "actions": Action.all.map { [$0.id, $0.label] },
+        send(["type": "config", "mapping": mapping, "defaults": Buttons.defaults, "actions": actions,
+              "texts": Texts.all[Texts.language] ?? [:], "language": Texts.language,
+              "languages": Texts.all.map { [$0.key, $0.value["name"] ?? $0.key] }.sorted { $0[1] < $1[1] },
               "autoOpen": UserDefaults.standard.bool(forKey: "autoOpen")])
     }
 
@@ -127,8 +128,13 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
                 try Buttons.save(new)
                 mapping = Buttons.valid(new)
             } catch {
-                alert("Le réglage n’a pas été enregistré.", error.localizedDescription)
+                alert(text("save_failed"), error.localizedDescription)
             }
+            sendConfig()
+        case "language":
+            guard let language = body["language"] as? String, Texts.all[language] != nil else { return }
+            Texts.language = language
+            app.mainMenu = mainMenu()
             sendConfig()
         case "open-game": openGame()
         case "auto-open": UserDefaults.standard.set(body["on"] as? Bool ?? false, forKey: "autoOpen")
@@ -147,10 +153,10 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
     /// Open MyWhoosh, or bring it to the front.
     func openGame() {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Game.bundleID) else {
-            return alert("MyWhoosh est introuvable.", "Vérifie qu’il est installé dans le dossier Applications.")
+            return alert(text("game_missing"), text("game_missing_detail"))
         }
         NSWorkspace.shared.openApplication(at: url, configuration: .init()) { _, error in
-            if let error { DispatchQueue.main.async { self.alert("MyWhoosh ne s’ouvre pas.", error.localizedDescription) } }
+            if let error { DispatchQueue.main.async { self.alert(text("game_failed"), error.localizedDescription) } }
         }
     }
 
@@ -178,6 +184,15 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
     }
 }
 
+func mainMenu() -> NSMenu {
+    let menu = NSMenu(), item = NSMenuItem(), items = NSMenu()
+    items.addItem(withTitle: text("close_window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+    items.addItem(withTitle: text("quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    item.submenu = items
+    menu.addItem(item)
+    return menu
+}
+
 // ClickShift --picture values.json 1920 1080 overlay.png: draw the overlay into a file
 let arguments = CommandLine.arguments
 if arguments.count == 6, arguments[1] == "--picture", let width = Double(arguments[3]), let height = Double(arguments[4]) {
@@ -191,13 +206,7 @@ guard let font = Bundle.main.url(forResource: "Rubik-Italic", withExtension: "tt
     fatalError("the font is missing from the app")
 }
 let delegate = Delegate(reader: reader)
-let menu = NSMenu()
-let item = NSMenuItem()
-item.submenu = NSMenu()
-item.submenu?.addItem(withTitle: "Fermer la fenêtre", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-item.submenu?.addItem(withTitle: "Quitter Click Shift", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-menu.addItem(item)
-app.mainMenu = menu
+app.mainMenu = mainMenu()
 app.delegate = delegate
 app.setActivationPolicy(.regular)
 app.run()

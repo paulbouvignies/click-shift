@@ -10,7 +10,7 @@ Use Zwift Click v2 controllers with [MyWhoosh](https://mywhoosh.com) on a Mac, a
 - **See your ride data above any app**: power and power zone, heart rate, cadence, speed, distance, time, grade, the elevation ahead and the current gear.
 - **Choose what each button does**: gears, volume, play/pause, tracks, the overlay, or any MyWhoosh key.
 
-The app window is in French for now.
+The app speaks English, French, Spanish, German and Italian. It follows the language of your Mac, and you can change it at the top of the window.
 
 ## Status
 
@@ -21,22 +21,28 @@ This is a personal project, tested on one MacBook (Apple silicon, macOS 27, 1512
 - A Mac with macOS 14 or later
 - Two Zwift Click v2 controllers
 - MyWhoosh, full screen or maximised
-- Xcode command line tools (`xcode-select --install`)
 
 ## Install
 
-1. Get the code, build the app and open it:
+1. Download the `.dmg` file from the [latest release](https://github.com/paulbouvignies/click-shift/releases/latest), open it and drag Click Shift to Applications.
+2. Open Click Shift. macOS blocks it, because the app is not registered with Apple. Close the message.
+3. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. This is needed once per version.
+4. Allow Bluetooth, Screen Recording and Accessibility: the guide in the app shows what is missing and opens the right settings. Then quit and reopen the app.
 
-   ```sh
-   git clone https://github.com/paulbouvignies/click-shift.git
-   cd click-shift
-   sh app/build.sh
-   open "Click Shift.app"
-   ```
+After an update, macOS can ask for the three permissions again. If a permission looks allowed but does not work, remove Click Shift from that list and add it again.
 
-2. Allow Bluetooth, Screen Recording and Accessibility: the guide in the app shows what is missing and opens the right settings. Then quit and reopen the app.
+### Build it yourself
 
-You can move `Click Shift.app` to your Applications folder.
+An app built on your own Mac is not blocked. You need the Xcode command line tools (`xcode-select --install`).
+
+```sh
+git clone https://github.com/paulbouvignies/click-shift.git
+cd click-shift
+sh app/build.sh
+open "Click Shift.app"
+```
+
+`sh app/package.sh` builds the `.dmg` file.
 
 ## Use
 
@@ -70,7 +76,8 @@ One native Swift app, with no other program to install.
 | `Reader.swift` | Reads the values by comparing digits with the HUD font |
 | `Overlay.swift` | Draws the ride data above the other apps |
 | `Keys.swift` | Sends the keys |
-| `Settings.swift` | Button choices and log |
+| `Settings.swift` | Button choices, language and log |
+| `strings.json` | Texts in each language. To add a language, copy a block and translate it |
 | `main.swift`, `ui.html` | App window |
 
 Pictures of the game are read in memory and are never saved or sent. The app does not use the network.

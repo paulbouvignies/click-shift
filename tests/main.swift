@@ -127,5 +127,24 @@ try Data("{oops".utf8).write(to: file)
 expect(Buttons.load(from: file), Buttons.defaults, "damaged file")
 try FileManager.default.removeItem(at: file.deletingLastPathComponent())
 
+// MARK: texts
+
+let texts = try JSONDecoder().decode([String: [String: String]].self, from: Data(contentsOf: URL(fileURLWithPath: "app/strings.json")))
+let page = try String(contentsOfFile: "app/ui.html", encoding: .utf8)
+for (language, values) in texts {
+    expect(Set(values.keys), Set(texts["en"]!.keys), "\(language) has every text")
+    for (key, value) in values {
+        expect(value.isEmpty, false, "\(language) \(key)")
+        for mark in ["{n}", "{key}"] { expect(value.contains(mark), texts["en"]![key]!.contains(mark), "\(language) \(key) \(mark)") }
+    }
+}
+for action in actions { expect(texts["en"]![action] != nil, true, "name of \(action)") }
+let used = try NSRegularExpression(pattern: #"(?:data-t="|\bt\(")(\w+)""#)
+    .matches(in: page, range: NSRange(page.startIndex..., in: page)).map { String(page[Range($0.range(at: 1), in: page)!]) }
+expect(used.count > 20, true, "texts of the page found")
+for key in used where !key.hasSuffix("_") { expect(texts["en"]![key] != nil, true, "text \(key) of the page") }
+expect(Texts.best(for: ["pt-BR", "de-AT", "fr"], among: ["en", "fr", "de"]), "de", "language of the Mac")
+expect(Texts.best(for: ["ja-JP"], among: ["en", "fr"]), "en", "unknown language")
+
 print(failures == 0 ? "OK, \(checks) checks" : "\(failures) of \(checks) checks failed")
 exit(failures == 0 ? 0 : 1)

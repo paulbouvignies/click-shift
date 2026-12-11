@@ -32,6 +32,28 @@ private let effortCells = [Cell(kind: .heartRate, symbol: "heart.fill", unit: ""
                            Cell(kind: .cadence, symbol: "arrow.trianglehead.2.clockwise.rotate.90", unit: "", room: 2.1)]
 private let gearCells = [Cell(kind: .gear, symbol: "gearshape.fill", unit: "", room: 1.5)]
 
+private extension NSColor {
+    func mixed(with other: NSColor, _ part: CGFloat) -> NSColor {
+        part <= 0 ? self : part >= 1 ? other : blended(withFraction: part, of: other) ?? other
+    }
+}
+
+/// Progress of a short movement, fast at first and slow at the end.
+private struct Motion {
+    private var begin = Date.distantPast, duration = 0.1
+
+    mutating func start(_ duration: Double, after delay: Double = 0) {
+        self.duration = duration
+        begin = Date(timeIntervalSinceNow: delay)
+    }
+
+    var isRunning: Bool { Date().timeIntervalSince(begin) < duration }
+    var progress: CGFloat {
+        let t = min(1, max(0, Date().timeIntervalSince(begin) / duration))
+        return 1 - pow(1 - t, 3)
+    }
+}
+
 /// One slanted bar with its cells.
 private final class BarView: NSView {
     // in font sizes
@@ -41,8 +63,12 @@ private final class BarView: NSView {
     let size: CGFloat
     let onWhite: Bool
     let atBottom: Bool  // the wide side of the bar is the lower one
-    var values = RideValues() { didSet { needsDisplay = true } }
-    var highlighted = false { didSet { needsDisplay = true } }
+    var values = RideValues() { didSet { valuesChanged(from: oldValue) } }
+
+    // Motion, only for what changes rarely: the gear and the power zone. Each one goes from 0 to 1.
+    private var gearMotion = Motion(), zoneMotion = Motion(), light = Motion()
+    private var oldGear: String?, oldZone: NSColor?
+    private var frames: Timer?
 
     override var isFlipped: Bool { true }
 
@@ -61,9 +87,39 @@ private final class BarView: NSView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    private var ink: NSColor { onWhite || highlighted ? dark : .white }
+    private func valuesChanged(from old: RideValues) {
+        needsDisplay = true
+        if cells.contains(where: { $0.kind == .gear }), let before = old.gear, let now = values.gear, before != now {
+            oldGear = before
+            gearMotion.start(0.28)
+            light.start(0.35, after: 0.6)  // stays white for a moment, then fades
+        }
+        if cells.contains(where: { $0.kind == .power }), let before = Self.zone(old), let now = Self.zone(values), before != now {
+            oldZone = zoneColors[before - 1]
+            zoneMotion.start(0.4)
+        }
+        guard frames == nil, moving else { return }
+        frames = Timer.scheduledTimer(withTimeInterval: 1 / 60, repeats: true) { [weak self] timer in
+            self?.needsDisplay = true
+            if self?.moving != true {
+                timer.invalidate()
+                self?.frames = nil
+            }
+        }
+    }
 
-    private func text(_ string: String, size: CGFloat, bold: Bool = false) -> NSAttributedString {
+    private var moving: Bool { gearMotion.isRunning || zoneMotion.isRunning || light.isRunning }
+
+    private static func zone(_ values: RideValues) -> Int? {
+        Int(values.zone ?? "").flatMap { (1...6).contains($0) ? $0 : nil }
+    }
+
+    /// 1 right after a gear change, 0 the rest of the time.
+    private var highlight: CGFloat { 1 - light.progress }
+    // no fade for the text: halfway, it would have the colour of the bar
+    private var ink: NSColor { onWhite || highlight > 0.5 ? dark : .white }
+
+    private func styled(_ string: String, size: CGFloat, bold: Bool = false) -> NSAttributedString {
         let font = NSFont(name: bold ? "HudExtraBold" : "HudSemiBold", size: size) ?? .boldSystemFont(ofSize: size)
         return NSAttributedString(string: string, attributes: [.font: font, .foregroundColor: ink])
     }
@@ -83,7 +139,7 @@ private final class BarView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        (onWhite || highlighted ? NSColor.white : dark.withAlphaComponent(0.88)).setFill()
+        (onWhite ? NSColor.white : dark.withAlphaComponent(0.88).mixed(with: .white, highlight)).setFill()
         shape().fill()
         var left = bounds.height * 0.28
         for cell in cells {
@@ -99,7 +155,7 @@ private final class BarView: NSView {
 
     private func draw(_ cell: Cell, left: CGFloat, width: CGFloat) {
         let height = bounds.height
-        let zone = cell.kind == .power ? Int(values.zone ?? "").flatMap { (1...6).contains($0) ? $0 : nil } : nil
+        let zone = cell.kind == .power ? Self.zone(values) : nil
         if let zone {
             let lean = height * 0.12
             let back = NSBezierPath()
@@ -107,21 +163,32 @@ private final class BarView: NSView {
             back.line(to: NSPoint(x: left + width + lean, y: 0))
             back.line(to: NSPoint(x: left + width - lean, y: height))
             back.line(to: NSPoint(x: left - lean, y: height))
-            zoneColors[zone - 1].setFill()
+            (oldZone ?? zoneColors[zone - 1]).mixed(with: zoneColors[zone - 1], zoneMotion.progress).setFill()
             back.fill()
         }
 
         drawSymbol(cell.symbol, in: NSRect(x: left + Self.padding * size, y: (height - Self.icon * size) / 2,
                                            width: Self.icon * size, height: Self.icon * size))
 
-        let string = NSMutableAttributedString(attributedString: text(value(of: cell.kind) ?? "–", size: size, bold: cell.kind == .power))
-        if !cell.unit.isEmpty { string.append(text(" " + cell.unit, size: size * 0.56)) }
+        let string = NSMutableAttributedString(attributedString: styled(value(of: cell.kind) ?? "–", size: size, bold: cell.kind == .power))
+        if !cell.unit.isEmpty { string.append(styled(" " + cell.unit, size: size * 0.56)) }
         let x = left + (Self.padding + Self.icon + Self.iconGap) * size
-        let y = (height - text("0", size: size).size().height) / 2
-        string.draw(at: NSPoint(x: x, y: y))
+        let y = (height - styled("0", size: size).size().height) / 2
+        if cell.kind == .gear, gearMotion.isRunning, let oldGear, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            // the new gear pushes the old one, upwards for a harder gear
+            let way: CGFloat = (Int(values.gear ?? "") ?? 0) > (Int(oldGear) ?? 0) ? 1 : -1
+            let moved = gearMotion.progress * height * way
+            NSGraphicsContext.saveGraphicsState()
+            shape().addClip()
+            styled(oldGear, size: size).draw(at: NSPoint(x: x, y: y - moved))
+            string.draw(at: NSPoint(x: x, y: y - moved + height * way))
+            NSGraphicsContext.restoreGraphicsState()
+        } else {
+            string.draw(at: NSPoint(x: x, y: y))
+        }
         if let zone {
             // 0.935: font ascent, puts the smaller text on the same baseline
-            text("Z\(zone)", size: size * 0.75, bold: true).draw(at: NSPoint(x: x + 2.85 * size, y: y + 0.935 * 0.25 * size))
+            styled("Z\(zone)", size: size * 0.75, bold: true).draw(at: NSPoint(x: x + 2.85 * size, y: y + 0.935 * 0.25 * size))
         }
     }
 
@@ -209,7 +276,7 @@ final class Overlay {
     private var enabled = true
     private var values = RideValues()
     private var updatedAt = Date.distantPast
-    private var gearReset: DispatchWorkItem?
+    private var shown = false
     private var toast: NSPanel?
     private var timer: Timer?
 
@@ -265,10 +332,16 @@ final class Overlay {
     private func build() {
         bars.forEach { $0.panel.close() }
         bars = []
+        shown = false
         guard let frame = Self.screen()?.frame else { return }
         bars = Self.layout(for: frame.size).map { item in
             let origin = NSPoint(x: frame.minX + item.x, y: frame.maxY - item.y - item.view.frame.height)
-            return (floatingPanel(item.view, at: origin), item.view)
+            // the bar slides inside its own panel, so it never shows up on a neighbouring screen
+            let frame = NSView(frame: item.view.frame)
+            frame.wantsLayer = true
+            frame.layer?.masksToBounds = true
+            frame.addSubview(item.view)
+            return (floatingPanel(frame, at: origin), item.view)
         }
         show(values)
         refresh()
@@ -277,7 +350,6 @@ final class Overlay {
     // MARK: updates
 
     func update(_ new: RideValues) {
-        if let old = values.gear, let gear = new.gear, old != gear { flashGear() }
         values = new
         updatedAt = Date()
         show(new)
@@ -286,16 +358,6 @@ final class Overlay {
 
     private func show(_ values: RideValues) { bars.forEach { $0.view.values = values } }
 
-    /// The gear bar turns white for a moment after each change.
-    private func flashGear() {
-        let views = bars.map(\.view).filter { $0.cells.contains { $0.kind == .gear } }
-        gearReset?.cancel()
-        views.forEach { $0.highlighted = true }
-        let reset = DispatchWorkItem { views.forEach { $0.highlighted = false } }
-        gearReset = reset
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: reset)
-    }
-
     private var gameHidesOverlay: Bool {
         guard Game.isInFront, let screen = Self.screen() else { return false }
         return Game.screen == nil || Game.screen == screen
@@ -303,8 +365,30 @@ final class Overlay {
 
     private func refresh() {
         let visible = enabled && Date().timeIntervalSince(updatedAt) < 5 && !gameHidesOverlay
-        for bar in bars where bar.panel.isVisible != visible {
-            if visible { bar.panel.orderFrontRegardless() } else { bar.panel.orderOut(nil) }
+        if visible != shown { slide(visible) }
+    }
+
+    /// The bars come from the nearest edge of the screen, and leave the same way.
+    private func slide(_ visible: Bool) {
+        shown = visible
+        let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        for (panel, view) in bars {
+            let away = still ? 0 : view.frame.height * (view.atBottom ? -1 : 1)
+            if visible {
+                if !panel.isVisible {
+                    view.setFrameOrigin(NSPoint(x: 0, y: away))
+                    panel.alphaValue = 0
+                }
+                panel.orderFrontRegardless()
+            }
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = visible ? 0.45 : 0.25
+                context.timingFunction = CAMediaTimingFunction(name: visible ? .easeOut : .easeIn)
+                view.animator().setFrameOrigin(NSPoint(x: 0, y: visible ? 0 : away))
+                panel.animator().alphaValue = visible ? 1 : 0
+            } completionHandler: { [weak self] in
+                if self?.shown == false { panel.orderOut(nil) }
+            }
         }
     }
 
@@ -312,7 +396,7 @@ final class Overlay {
         enabled.toggle()
         refresh()
         // the overlay can be hidden for another reason, so always say what the button did
-        showToast(!enabled ? "HUD masqué" : gameHidesOverlay ? "HUD activé, visible hors de MyWhoosh" : "HUD activé")
+        showToast(text(!enabled ? "hud_off" : gameHidesOverlay ? "hud_elsewhere" : "hud_on"))
     }
 
     func showToast(_ message: String) {
@@ -329,9 +413,15 @@ final class Overlay {
         label.setFrameOrigin(NSPoint(x: 26, y: 16))
         box.addSubview(label)
         let panel = floatingPanel(box, at: NSPoint(x: frame.midX - box.frame.width / 2, y: frame.midY - box.frame.height / 2))
+        panel.alphaValue = 0
         panel.orderFrontRegardless()
         toast = panel
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { panel.close() }
+        func fade(to alpha: CGFloat, then: (() -> Void)? = nil) {
+            NSAnimationContext.runAnimationGroup({ $0.duration = 0.18; panel.animator().alphaValue = alpha }, completionHandler: then)
+        }
+        fade(to: 1)
+        // long enough to read the longer messages
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(1.5, Double(message.count) * 0.06)) { fade(to: 0) { panel.close() } }
     }
 
     // MARK: pictures for the documentation

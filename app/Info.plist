@@ -2,6 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>CFBundleIdentifier</key><string>local.click-shift</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleName</key><string>Click Shift</string>
   <key>CFBundleExecutable</key><string>ClickShift</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
@@ -9,5 +10,5 @@
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
-  <key>NSBluetoothAlwaysUsageDescription</key><string>Click Shift se connecte aux manettes Zwift Click.</string>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>Click Shift connects to the Zwift Click controllers.</string>
 </dict></plist>

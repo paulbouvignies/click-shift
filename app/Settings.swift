@@ -1,22 +1,35 @@
 // Button choices and log, in the user's Library folder.
 import Foundation
 
-struct Action {
-    let id, label: String
+/// Texts of strings.json, in the language of the Mac or the one chosen in the window.
+enum Texts {
+    static let all: [String: [String: String]] = Bundle.main.url(forResource: "strings", withExtension: "json")
+        .flatMap { try? Data(contentsOf: $0) }
+        .flatMap { try? JSONDecoder().decode([String: [String: String]].self, from: $0) } ?? [:]
 
-    /// A choice can also be "key:x": the key x in MyWhoosh.
-    static let all = [
-        Action(id: "shift_up", label: "Vitesse +"),
-        Action(id: "shift_down", label: "Vitesse −"),
-        Action(id: "volume_up", label: "Volume +"),
-        Action(id: "volume_down", label: "Volume −"),
-        Action(id: "mute", label: "Couper le son"),
-        Action(id: "play_pause", label: "Lecture / pause"),
-        Action(id: "next_track", label: "Piste suivante"),
-        Action(id: "previous_track", label: "Piste précédente"),
-        Action(id: "hud_toggle", label: "Afficher / masquer le HUD"),
-    ]
+    static var language: String {
+        get {
+            if let chosen = UserDefaults.standard.string(forKey: "language"), all[chosen] != nil { return chosen }
+            return best(for: Locale.preferredLanguages, among: Array(all.keys))
+        }
+        set { UserDefaults.standard.set(newValue, forKey: "language") }
+    }
+
+    /// First language of the Mac that the app knows, else English.
+    static func best(for preferred: [String], among known: [String]) -> String {
+        preferred.lazy.map { String($0.prefix { $0 != "-" && $0 != "_" }) }.first { known.contains($0) } ?? "en"
+    }
 }
+
+/// Text in the current language. "{n}" is replaced by the number.
+func text(_ key: String, _ number: Int? = nil) -> String {
+    let found = Texts.all[Texts.language]?[key] ?? key
+    return number.map { found.replacingOccurrences(of: "{n}", with: "\($0)") } ?? found
+}
+
+/// What a button can do, in the order of the menus. The names are in strings.json.
+/// A choice can also be "key:x": the key x in MyWhoosh.
+let actions = ["shift_up", "shift_down", "volume_up", "volume_down", "mute", "play_pause", "next_track", "previous_track", "hud_toggle"]
 
 enum Buttons {
     static let defaults = ["b": "shift_up", "plus": "shift_down", "up": "volume_up", "down": "volume_down", "minus": "play_pause"]
@@ -27,7 +40,7 @@ enum Buttons {
     static func valid(_ mapping: [String: String]) -> [String: String] {
         let names = Set(Side.allCases.flatMap { $0.buttons.values })
         return mapping.filter { name, action in
-            names.contains(name) && (Action.all.contains { $0.id == action }
+            names.contains(name) && (actions.contains(action)
                 || action.range(of: "^key:([a-z0-9]|up|down|left|right|space)$", options: .regularExpression) != nil)
         }
     }
