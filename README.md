@@ -21,30 +21,22 @@ This is a personal project, tested on one MacBook (Apple silicon, macOS 27, 1512
 - A Mac with macOS 14 or later
 - Two Zwift Click v2 controllers
 - MyWhoosh, full screen or maximised
-- Python 3.12 or later
 - Xcode command line tools (`xcode-select --install`)
 
 ## Install
 
-1. Get the code and its Python packages:
+1. Get the code, build the app and open it:
 
    ```sh
    git clone https://github.com/paulbouvignies/click-shift.git
    cd click-shift
-   python3 -m venv .venv
-   .venv/bin/pip install -r requirements.txt
-   ```
-
-2. Build the app and open it:
-
-   ```sh
-   sh launcher/build.sh
+   sh app/build.sh
    open "Click Shift.app"
    ```
 
-3. Allow Bluetooth, Screen Recording and Accessibility: the guide in the app shows what is missing and opens the right settings. Then quit and reopen the app.
+2. Allow Bluetooth, Screen Recording and Accessibility: the guide in the app shows what is missing and opens the right settings. Then quit and reopen the app.
 
-Keep `Click Shift.app` in the project folder: it runs the files next to it.
+You can move `Click Shift.app` to your Applications folder.
 
 ## Use
 
@@ -69,32 +61,31 @@ Default buttons:
 
 ## How it works
 
-```
-Click v2 ─────────Bluetooth──> click_shift.py ──┐
-                                                ├──> Click Shift.app ──> keys, overlay
-MyWhoosh window ──picture──> hud_reader.py ─────┘
-```
+One native Swift app, with no other program to install.
 
-| File | Role |
+| File, in `app/` | Role |
 | --- | --- |
-| `click_shift.py` | Controller connection, button actions, local server for the window |
-| `hud_capture.py` | Takes a picture of the MyWhoosh window every second, even when it is hidden |
-| `hud_reader.py` | Reads the values by comparing digits with the HUD font |
-| `launcher/` | The app, in Swift: window, overlay, keys and permissions. It starts the Python script |
-| `ui.html` | Page shown in the window |
-| `tools/` | Rebuild the overlay fonts |
+| `Controllers.swift`, `Protocol.swift` | Bluetooth connection and controller messages |
+| `Game.swift` | Takes a picture of the MyWhoosh window every second, even when it is hidden |
+| `Reader.swift` | Reads the values by comparing digits with the HUD font |
+| `Overlay.swift` | Draws the ride data above the other apps |
+| `Keys.swift` | Sends the keys |
+| `Settings.swift` | Button choices and log |
+| `main.swift`, `ui.html` | App window |
 
-Pictures of the game are read in memory and are never saved or sent. The local server only listens on your Mac (port 8787).
+Pictures of the game are read in memory and are never saved or sent. The app does not use the network.
 
 Run the tests with:
 
 ```sh
-.venv/bin/python -m unittest discover tests
+sh tests/run.sh
 ```
+
+`python/` holds the first version of the controller and reader code. It no longer runs as an app. It is kept as a starting point for a Windows version.
 
 ## Limits
 
-- The reader relies on the place and font of the MyWhoosh HUD. A game update can break it: the zones are at the top of `hud_reader.py`.
+- The reader relies on the place and font of the MyWhoosh HUD. A game update can break it: the zones are at the top of `Reader.swift`.
 - Keep the mini map visible in MyWhoosh. The grade, power zone and elevation are read from there.
 - The elevation graph has no scale, because MyWhoosh does not show one.
 - The left controller is locked by Zwift and stops after about 50 seconds. Click Shift restarts it every 40 seconds, so its buttons do not answer for a few seconds each time. Keep gear shifting on the right one.
@@ -106,7 +97,7 @@ Run the tests with:
 - **Buttons do nothing**: check that Accessibility is allowed for Click Shift.
 - **A dash instead of a value**: the value could not be read. Make the MyWhoosh window full screen.
 - **macOS asks for permissions after each build**: without an Apple Development certificate, each build counts as a new app.
-- **Anything else**: look in `click-shift.log`, in the project folder.
+- **Anything else**: look in `~/Library/Logs/Click Shift.log`.
 
 ## Credits and license
 

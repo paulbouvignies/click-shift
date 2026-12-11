@@ -1,4 +1,4 @@
-"""Read numbers drawn with the HUD font. Run: python -m unittest discover tests"""
+"""Read numbers drawn with the HUD font. Run: python -m unittest discover python/tests"""
 
 import sys
 import unittest

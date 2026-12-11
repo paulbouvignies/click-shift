@@ -1,0 +1,203 @@
+// Click Shift: Zwift Click v2 controllers and ride overlay for MyWhoosh.
+import AppKit
+import CoreBluetooth
+import WebKit
+
+final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
+    let web = WKWebView()
+    let overlay = Overlay()
+    let controllers = Controllers()
+    let watcher: GameWatcher
+    var mapping = Buttons.load()
+    var hotKey: HotKey?
+    var activity: NSObjectProtocol?
+    var shownPermissions: [String: Bool]?
+    var lowBattery: Set<Side> = []
+    var pageReady = false
+
+    lazy var window: NSWindow = {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 660),
+                              styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+                              backing: .buffered, defer: false)
+        window.title = "Click Shift"
+        window.titlebarAppearsTransparent = true
+        window.isReleasedWhenClosed = false
+        window.center()
+        window.setFrameAutosaveName("fixed")
+        window.contentView = web
+        window.setContentSize(NSSize(width: 760, height: 660))  // fixed: only the position is remembered
+        return window
+    }()
+
+    init(reader: Reader) {
+        watcher = GameWatcher(reader: reader)
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Log.start()
+        // macOS slows down the timers of hidden apps, which would freeze the overlay and the controllers
+        activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "ride")
+        web.navigationDelegate = self  // the window only appears once the page is ready
+        web.configuration.userContentController.add(self, name: "app")
+        if let page = Bundle.main.url(forResource: "ui", withExtension: "html") {
+            web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+        }
+        hotKey = HotKey { [weak self] in self?.overlay.toggle() }
+        watcher.onValues = { [weak self] in self?.overlay.update($0) }
+        watcher.onState = { [weak self] in self?.send(["type": "game", "state": $0]) }
+        controllers.onPress = { [weak self] in self?.pressed($1, on: $0) }
+        controllers.onChange = { [weak self] in self?.changed($0, $1) }
+        watcher.start()
+        controllers.start()
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.showPermissions() }
+        if UserDefaults.standard.bool(forKey: "autoOpen"), Game.app == nil { openGame() }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        window.makeKeyAndOrderFront(nil)
+        return false
+    }
+
+    // MARK: controllers
+
+    func pressed(_ button: String, on side: Side) {
+        let action = mapping[button]
+        Log.write("\(side): \(button) \(action ?? "")")
+        send(["type": "press", "side": side.rawValue, "button": button])
+        guard let action else { return }
+        if action == "hud_toggle" {
+            overlay.toggle()
+        } else if !AXIsProcessTrusted() {  // macOS would drop the key without a word
+            overlay.showToast("Autorise Click Shift dans Réglages Système > Accessibilité")
+        } else if Keys.run(action), action == "shift_up" || action == "shift_down" {
+            watcher.gearChanged()
+        }
+    }
+
+    func changed(_ side: Side, _ state: ControllerState) {
+        sendState(side, state)
+        let name = side == .left ? "gauche" : "droite"
+        if let battery = state.battery, battery <= 15, lowBattery.insert(side).inserted {
+            overlay.showToast("Batterie faible, manette \(name) : \(battery) %")
+        }
+        if state.status == "disconnected" {
+            // warn during a ride only, and not for a short cut
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+                guard let self, self.watcher.state == "reading",
+                      ["disconnected", "scanning"].contains(self.controllers.state(of: side).status) else { return }
+                self.overlay.showToast("Manette \(name) déconnectée : appuie sur un de ses boutons")
+            }
+        }
+    }
+
+    // MARK: window
+
+    func send(_ message: [String: Any]) {
+        guard pageReady, let data = try? JSONSerialization.data(withJSONObject: message) else { return }
+        web.evaluateJavaScript("receive(\(String(decoding: data, as: UTF8.self)))")
+    }
+
+    func sendConfig() {
+        send(["type": "config", "mapping": mapping, "defaults": Buttons.defaults, "actions": Action.all.map { [$0.id, $0.label] },
+              "autoOpen": UserDefaults.standard.bool(forKey: "autoOpen")])
+    }
+
+    func sendState(_ side: Side, _ state: ControllerState) {
+        send(["type": "state", "puck": ["side": side.rawValue, "status": state.status,
+                                        "battery": state.battery as Any? ?? NSNull(), "pressed": state.pressed.sorted()]])
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        pageReady = true
+        sendConfig()
+        send(["type": "game", "state": watcher.state])
+        Side.allCases.forEach { sendState($0, controllers.state(of: $0)) }
+        shownPermissions = nil
+        showPermissions()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        switch type {
+        case "mapping":
+            guard let new = body["mapping"] as? [String: String] else { return }
+            do {
+                try Buttons.save(new)
+                mapping = Buttons.valid(new)
+            } catch {
+                alert("Le réglage n’a pas été enregistré.", error.localizedDescription)
+            }
+            sendConfig()
+        case "open-game": openGame()
+        case "auto-open": UserDefaults.standard.set(body["on"] as? Bool ?? false, forKey: "autoOpen")
+        case "allow": allow(body["permission"] as? String ?? "")
+        default: break
+        }
+    }
+
+    func alert(_ message: String, _ detail: String = "") {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.informativeText = detail
+        alert.runModal()
+    }
+
+    /// Open MyWhoosh, or bring it to the front.
+    func openGame() {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Game.bundleID) else {
+            return alert("MyWhoosh est introuvable.", "Vérifie qu’il est installé dans le dossier Applications.")
+        }
+        NSWorkspace.shared.openApplication(at: url, configuration: .init()) { _, error in
+            if let error { DispatchQueue.main.async { self.alert("MyWhoosh ne s’ouvre pas.", error.localizedDescription) } }
+        }
+    }
+
+    // MARK: permissions, shown in the guide
+
+    func showPermissions() {
+        let allowed = ["bluetooth": CBManager.authorization == .allowedAlways, "screen": CGPreflightScreenCaptureAccess(),
+                       "accessibility": AXIsProcessTrusted()]
+        if !pageReady || allowed == shownPermissions { return }
+        shownPermissions = allowed
+        Log.write("permissions \(allowed)")
+        send(["type": "permissions", "allowed": allowed])
+    }
+
+    func allow(_ permission: String) {
+        let panes = ["bluetooth": "Privacy_Bluetooth", "screen": "Privacy_ScreenCapture", "accessibility": "Privacy_Accessibility"]
+        guard let pane = panes[permission] else { return }
+        // adds the app to the list in System Settings
+        if permission == "accessibility" {
+            AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+        } else if permission == "screen" {
+            CGRequestScreenCaptureAccess()
+        }
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
+    }
+}
+
+// ClickShift --picture values.json 1920 1080 overlay.png: draw the overlay into a file
+let arguments = CommandLine.arguments
+if arguments.count == 6, arguments[1] == "--picture", let width = Double(arguments[3]), let height = Double(arguments[4]) {
+    let values = try JSONDecoder().decode(RideValues.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[2])))
+    try Overlay.picture(values, size: NSSize(width: width, height: height))?.write(to: URL(fileURLWithPath: arguments[5]))
+    exit(0)
+}
+
+let app = NSApplication.shared
+guard let font = Bundle.main.url(forResource: "Rubik-Italic", withExtension: "ttf"), let reader = Reader(font: font) else {
+    fatalError("the font is missing from the app")
+}
+let delegate = Delegate(reader: reader)
+let menu = NSMenu()
+let item = NSMenuItem()
+item.submenu = NSMenu()
+item.submenu?.addItem(withTitle: "Fermer la fenêtre", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+item.submenu?.addItem(withTitle: "Quitter Click Shift", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+menu.addItem(item)
+app.mainMenu = menu
+app.delegate = delegate
+app.setActivationPolicy(.regular)
+app.run()

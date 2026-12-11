@@ -1,0 +1,131 @@
+// Checks the HUD reader on drawn pictures, the controller frames and the settings.
+// Run: sh tests/run.sh
+import AppKit
+
+var failures = 0, checks = 0
+func expect<T: Equatable>(_ value: T, _ expected: T, _ name: String) {
+    checks += 1
+    if value != expected { failures += 1; print("FAILED \(name): \(value), expected \(expected)") }
+}
+
+// MARK: reader
+
+let font = URL(fileURLWithPath: CommandLine.arguments[1])
+let reader = Reader(font: font)!
+let descriptor = (CTFontManagerCreateFontDescriptorsFromURL(font as CFURL) as! [CTFontDescriptor])[0]
+
+func read(_ text: String, weight: Int, size: Double, _ heights: ClosedRange<Int>) -> [String] {
+    reader.numbers(in: Reader.draw(text, descriptor, weight: weight, size: size, width: 500, height: 150), heights: heights)
+}
+for value in stride(from: 0, to: 1300, by: 7) { expect(read("\(value)", weight: 800, size: 90, 54...74), ["\(value)"], "power") }
+for tenths in stride(from: 0, to: 200, by: 3) {
+    for text in ["\(Double(tenths) / 10)", "-\(Double(tenths) / 10)"] { expect(read(text, weight: 700, size: 50, 28...44), [text], "grade") }
+}
+
+/// A fake game picture with every value the reader knows.
+func ride(width: Int, titleBar: Int, values: RideValues, climb: Bool) -> CGImage {
+    let scale = Double(width) / 3024, height = Int(1898 * scale)
+    let context = CGContext(data: nil, width: width, height: height + titleBar, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    context.setShouldSmoothFonts(false)
+    func color(_ hex: Int) -> CGColor {
+        CGColor(red: Double(hex >> 16) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255, alpha: 1)
+    }
+    context.setFillColor(color(0xE8E8E8))
+    context.fill(CGRect(x: 0, y: 0, width: width, height: height + titleBar))
+    context.scaleBy(x: scale, y: scale)  // the game area is at the bottom
+    func fill(_ hex: Int, _ x: Double, _ y: Double, _ w: Double, _ h: Double) {
+        context.setFillColor(color(hex))
+        context.fill(CGRect(x: x, y: 1898 - y - h, width: w, height: h))
+    }
+    func write(_ text: String?, _ x: Double, middle: Double, _ weight: Int, _ size: Double, _ hex: Int = 0xFFFFFF) {
+        let varied = CTFontDescriptorCreateCopyWithAttributes(descriptor, [kCTFontVariationAttribute: [0x7767_6874: weight]] as CFDictionary)
+        let string = NSAttributedString(string: text ?? "", attributes: [
+            .font: CTFontCreateWithFontDescriptor(varied, size, nil),
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): color(hex)])
+        context.textPosition = CGPoint(x: x, y: 1898 - middle - size * 0.35)
+        CTLineDraw(CTLineCreateWithAttributedString(string), context)
+    }
+    fill(0x161D2E, 0, 0, 3024, 1898)
+    fill(0xFFFFFF, 1060, 157, 910, 105)
+    write(values.time, 1380, middle: 112, 700, 76)
+    write(values.heartRate, 1180, middle: 209, 400, 76, 0x3C4350)
+    write(values.power, 1420, middle: 209, 800, 90, 0x3C4350)
+    write(values.cadence, 1750, middle: 209, 400, 76, 0x3C4350)
+    for (text, x, weight) in [(values.speed, 1290.0, 700), ("km/h", 1345, 400), ("198", 1450, 700), ("W(Avg)", 1530, 400),
+                              (values.distance, 1670, 700), ("km", 1765, 400)] { write(text, x, middle: 292, weight, 36) }
+    if climb {  // flat, then up
+        for x in stride(from: 0.0, to: 624, by: 9) { fill(0xF07832, 2362 + x, 320 - max(0, x - 300) * 0.2, 6, 6) }
+        fill(0xFFD63C, 2512, 232, 6, 160)
+    }
+    write(values.grade, 2850, middle: 366, 700, 50)
+    write(values.gear, 2620, middle: 1752, 800, 88)
+    var x = 2356.0  // power zone strip, the current zone is wider
+    for (index, hex) in [0x82878C, 0x4C6878, 0x35B56A, 0x796F4D, 0x75594F, 0x5F3C3D].enumerated() {
+        let width = "\(index + 1)" == values.zone ? 126.0 : 102
+        fill(hex, x, 396, width, 58)
+        x += width
+    }
+    return context.makeImage()!
+}
+
+for zone in 1...6 {
+    for (width, titleBar) in [(3024, 0), (3024, 64), (1512, 0), (1512, 32)] {
+        var values = RideValues()
+        values.time = zone > 3 ? "1:02:3\(zone)" : "4\(zone):07"
+        values.heartRate = "\(118 + zone * 7)"
+        values.power = "\(zone * 73)"
+        values.cadence = "\(82 + zone)"
+        values.speed = "\(20 + zone * 2)"
+        values.distance = "1\(zone).4"
+        values.grade = "\(zone - 4)"
+        values.gear = "\(zone * 4)"
+        values.zone = "\(zone)"
+        let found = reader.read(ride(width: width, titleBar: titleBar, values: values, climb: zone > 1))
+        for key in RideValues.texts { expect(found[keyPath: key], values[keyPath: key], "\(width)+\(titleBar) \(key)") }
+        expect(found.profile != nil, zone > 1, "profile")
+        if let profile = found.profile {
+            expect(profile.heights.first! < 3 && profile.heights.last! > 97, true, "climb")
+            expect(abs(profile.position - 0.245) < 0.01, true, "rider position")
+        }
+    }
+}
+let menu = CGContext(data: nil, width: 1512, height: 949, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                     bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+expect(reader.read(menu.makeImage()!).count, 0, "empty picture")
+let tiny = CGContext(data: nil, width: 40, height: 20, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                     bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+expect(reader.read(tiny.makeImage()!).count, 0, "tiny picture")
+
+// MARK: controller frames, recorded from real controllers for the right side
+
+func frame(_ hex: String, _ side: Side) -> Frame? { Frame(Data(hex.split(separator: " ").map { UInt8($0, radix: 16)! }), from: side) }
+expect(frame("23 08 ff ff ff ff 0f", .right), .buttons([]), "nothing pressed")
+expect(frame("23 08 ef ff ff ff 0f", .right), .buttons(["a"]), "A")
+expect(frame("23 08 df ff ff ff 0f", .right), .buttons(["b"]), "B")
+expect(frame("23 08 ff fe ff ff 0f", .right), .buttons(["z"]), "Z")
+expect(frame("23 08 ff df ff ff 0f", .right), .buttons(["plus"]), "+")
+expect(frame("23 08 ff df ff ff 0f", .left), .buttons([]), "+ relayed by the left one")
+expect(frame("23 08 ff fd ff ff 0f", .left), .buttons(["minus"]), "−")
+expect(frame("23 08 fc ff ff ff 0f", .left), .buttons(["left", "up"]), "two buttons")
+expect(frame("19 10 4c", .right), .battery(76), "battery")
+expect(frame("ff 05 00 01", .left), .stopped, "locked")
+for broken in ["", "23", "23 08", "23 08 ff ff", "23 12 ff", "19", "19 10", "52 69 64 65 4f 6e"] {
+    expect(frame(broken, .right), nil, "broken frame \(broken)")
+}
+expect(Side(manufacturerData: Data([0x4A, 0x09, 0x0A, 0x01])), .right, "right controller")
+expect(Side(manufacturerData: Data([0x4A, 0x09, 0x0B])), .left, "left controller")
+expect(Side(manufacturerData: Data([0x4C, 0x00, 0x0B])), nil, "other device")
+
+// MARK: settings
+
+let file = FileManager.default.temporaryDirectory.appendingPathComponent("click-shift-\(getpid())/buttons.json")
+expect(Buttons.load(from: file), Buttons.defaults, "first launch")
+try Buttons.save(["a": "key:m", "b": "shift_up", "x": "mute", "y": "rm -rf", "z": "key:mm"], to: file)
+expect(Buttons.load(from: file), ["a": "key:m", "b": "shift_up"], "unknown choices dropped")
+try Data("{oops".utf8).write(to: file)
+expect(Buttons.load(from: file), Buttons.defaults, "damaged file")
+try FileManager.default.removeItem(at: file.deletingLastPathComponent())
+
+print(failures == 0 ? "OK, \(checks) checks" : "\(failures) of \(checks) checks failed")
+exit(failures == 0 ? 0 : 1)

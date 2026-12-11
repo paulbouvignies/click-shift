@@ -17,7 +17,7 @@
   .led { fill:#4a4f57; }
   [data-s="connected"] .led { fill:#19e3e6; }
   [data-s="scanning"] .led, [data-s="connecting"] .led, [data-s="resetting"] .led { fill:#f5b83d; animation:blink 1.2s infinite; }
-  [data-s="locked"] .led, [data-s="disconnected"] .led { fill:#ff5d5d; }
+  [data-s="locked"] .led, [data-s="disconnected"] .led, [data-s="off"] .led { fill:#ff5d5d; }
   @keyframes blink { 50% { opacity:.25; } }
   @media (prefers-reduced-motion: reduce) { .led { animation:none !important; } }
 
@@ -33,7 +33,8 @@
   select { flex:1; min-width:0; height:25px; padding:0 6px; }
   select.none { color:var(--dim); }
   button { padding:3px 10px; }
-  #reset { margin-left:auto; }
+  footer label { margin-left:auto; display:flex; align-items:center; gap:5px; white-space:nowrap; }
+  footer button { white-space:nowrap; }
   button:disabled { opacity:.45; }
   select:focus-visible, button:focus-visible { outline:3px solid #19c7ca; outline-offset:1px; }
   svg .b { cursor:pointer; }
@@ -87,7 +88,7 @@
   <section id="left" data-side="left" data-s="scanning"></section>
   <section id="right" data-side="right" data-s="scanning"></section>
 </main>
-<footer><strong>MyWhoosh</strong><span id="game">…</span><button id="reset">Rétablir les boutons par défaut</button><button id="help">Aide à la connexion</button></footer>
+<footer><strong>MyWhoosh</strong><span id="game">…</span><label><input type="checkbox" id="auto"> Ouvrir MyWhoosh au lancement</label><button id="reset">Boutons par défaut</button><button id="help">Aide</button></footer>
 <dialog id="ask"><strong>Appuie sur la touche à envoyer à MyWhoosh</strong><p></p><button>Annuler</button></dialog>
 
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -110,7 +111,7 @@
   const KEYS = { up: "▲", down: "▼", left: "◀", right: "▶", minus: "−", plus: "+", a: "A", b: "B", y: "Y", z: "Z" };
   const STATUS = {
     scanning: "Appuie sur un bouton pour la réveiller", connecting: "Connexion…", connected: "Connectée",
-    locked: "Verrouillée, redémarrage…", resetting: "Connectée", disconnected: "Déconnectée",
+    locked: "Verrouillée, redémarrage…", resetting: "Connectée", disconnected: "Déconnectée", off: "Bluetooth désactivé",
   };
   const GAME = {
     reading: ["ok", "Valeurs lues, HUD actif"], waiting: ["wait", "Ouvert, aucune balade en cours"], closed: ["", "Fermé"],
@@ -121,7 +122,7 @@
   let game = "closed";
   const ORDER = { left: ["up", "down", "left", "right", "minus"], right: ["y", "z", "a", "b", "plus"] };
   const KEY_NAMES = { up: "↑", down: "↓", left: "←", right: "→", space: "Espace" };
-  let config = { mapping: {}, defaults: {}, actions: {} };
+  let config = { mapping: {}, defaults: {}, actions: [] };
 
   const arrow = (name, x, y, turn) => `<g class="b" data-b="${name}"><circle class="glow" cx="${x}" cy="${y}" r="21" fill="#19c7ca"/>
     <path transform="translate(${x} ${y}) rotate(${turn})" d="M-8 4 0-4 8 4" fill="none" stroke="#f2f3f4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
@@ -154,7 +155,7 @@
   function showConfig() {
     for (const name of Object.keys(KEYS)) {
       const select = selectOf(name), action = config.mapping[name] || "";
-      select.replaceChildren(new Option("Aucune action", ""), ...Object.entries(config.actions).map(([id, label]) => new Option(label, id)));
+      select.replaceChildren(new Option("Aucune action", ""), ...config.actions.map(([id, label]) => new Option(label, id)));
       if (action.startsWith("key:")) {
         const key = action.slice(4);
         select.add(new Option(`Touche ${KEY_NAMES[key] || key.toUpperCase()} dans MyWhoosh`, action));
@@ -166,10 +167,9 @@
     const sorted = o => JSON.stringify(Object.entries(o).sort());
     document.getElementById("reset").disabled = sorted(config.mapping) === sorted(config.defaults);
   }
-  async function save(mapping) {
-    const answer = await fetch("/mapping", { method: "POST", body: JSON.stringify(mapping) }).catch(() => null);
-    if (!answer?.ok) { showConfig(); alert("Le réglage n’a pas été enregistré. Rouvre Click Shift, puis réessaie."); }
-  }
+  // the app (main.swift) answers with receive()
+  const send = message => window.webkit?.messageHandlers.app.postMessage(message);
+  const save = mapping => send({ type: "mapping", mapping });
   function assign(name, action) {
     const mapping = { ...config.mapping };
     if (action) mapping[name] = action; else delete mapping[name];
@@ -236,13 +236,13 @@
     step("step-pucks", pair, 1, pair ? "Les deux sont connectées."
       : left ? "Gauche connectée. Appuie sur un bouton de la droite."
       : right ? "Droite connectée. Appuie sur un bouton de la gauche."
+      : pucks.left?.status === "off" ? "Active le Bluetooth de ton Mac."
       : "Appuie sur un bouton de chacune. Si rien ne se passe, ferme Zwift et BikeControl : une manette ne se connecte qu’à une app à la fois.");
     step("step-game", open, 2, game === "permission" ? GAME.permission[1] + "." : open ? "MyWhoosh est ouvert." : "Connecte ton home trainer et ton cardio dans MyWhoosh, comme d’habitude.");
     step("step-ride", riding, 3, riding ? "Tes valeurs sont lues." : "Passe ensuite sur ta vidéo : tes valeurs s’affichent par-dessus.");
     document.querySelector("#welcome h1").textContent = pair && riding ? "Tout est prêt, bonne route" : pair ? "Manettes connectées" : "Connecte tes manettes";
     document.getElementById("open").textContent = open ? "Aller à MyWhoosh" : "Ouvrir MyWhoosh";
   }
-  // called by the app (launcher/main.swift)
   const PERMISSIONS = { bluetooth: "Bluetooth", screen: "Enregistrement de l’écran", accessibility: "Accessibilité" };
   function showPermissions(allowed) {
     for (const [name, label] of Object.entries(PERMISSIONS)) {
@@ -252,17 +252,16 @@
     }
     document.getElementById("step-permissions").hidden = Object.values(allowed).every(Boolean);
   }
-  document.querySelectorAll("[data-p]").forEach(button => button.onclick = () => webkit.messageHandlers.app.postMessage(button.dataset.p));
+  document.querySelectorAll("[data-p]").forEach(button => button.onclick = () => send({ type: "allow", permission: button.dataset.p }));
   function showView(welcome) {
     document.getElementById("welcome").hidden = !welcome;
     document.querySelector("main").inert = document.querySelector("footer").inert = welcome;
   }
   document.getElementById("setup").onclick = () => showView(false);
   document.getElementById("help").onclick = () => showView(true);
-  document.getElementById("open").onclick = async () => {
-    const answer = await fetch("/open-game", { method: "POST" }).catch(() => null);
-    if (!answer?.ok) alert("MyWhoosh ne s’ouvre pas. Vérifie qu’il est installé dans le dossier Applications.");
-  };
+  document.getElementById("open").onclick = () => send({ type: "open-game" });
+  const auto = document.getElementById("auto");
+  auto.onchange = () => send({ type: "auto-open", on: auto.checked });
   showView(true);
 
   function flash(side, name) {
@@ -277,14 +276,13 @@
     showWelcome();
   }
 
-  const events = new EventSource("/events");
-  events.onmessage = e => {
-    const m = JSON.parse(e.data);
-    if (m.type === "config") { config = m; showConfig(); }
+  function receive(m) {
+    if (m.type === "config") { config = m; auto.checked = m.autoOpen; showConfig(); }
     else if (m.type === "state") showPuck(m.puck);
     else if (m.type === "press") flash(m.side, m.button);
     else if (m.type === "game") showGame(m.state);
-  };
+    else if (m.type === "permissions") showPermissions(m.allowed);
+  }
 </script>
 </body>
 </html>

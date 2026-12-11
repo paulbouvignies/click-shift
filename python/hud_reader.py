@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
-FONT_FILE = Path(__file__).parent / "fonts" / "Rubik-Italic.ttf"
+FONT_FILE = Path(__file__).parents[1] / "fonts" / "Rubik-Italic.ttf"
 
 # Zones in pixels of a 3024 px wide game picture, measured from the top of the
 # game area (below the black notch band): x0, y0, x1, y1, text colour, digit

@@ -2,28 +2,6 @@
 import AppKit
 import Carbon.HIToolbox
 
-enum Game {
-    static let bundleID = "com.whoosh.whooshgame"
-
-    static var app: NSRunningApplication? {
-        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
-    }
-    static var isInFront: Bool { NSWorkspace.shared.frontmostApplication?.bundleIdentifier == bundleID }
-
-    /// Screen showing the biggest window of the game.
-    static var screen: NSScreen? {
-        guard let pid = app?.processIdentifier, let main = NSScreen.screens.first,
-              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else { return nil }
-        let frames = windows.filter { $0[kCGWindowOwnerPID as String] as? pid_t == pid }
-            .compactMap { $0[kCGWindowBounds as String] as? NSDictionary }
-            .compactMap { CGRect(dictionaryRepresentation: $0) }
-        guard let biggest = frames.max(by: { $0.width * $0.height < $1.width * $1.height }) else { return nil }
-        // window positions count from the top of the main screen, screens from the bottom
-        let centre = NSPoint(x: biggest.midX, y: main.frame.maxY - biggest.midY)
-        return NSScreen.screens.first { $0.frame.contains(centre) }
-    }
-}
-
 enum Keys {
     private static let media: [String: Int] = [
         "volume_up": Int(NX_KEYTYPE_SOUND_UP), "volume_down": Int(NX_KEYTYPE_SOUND_DOWN), "mute": Int(NX_KEYTYPE_MUTE),

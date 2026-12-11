@@ -4,22 +4,6 @@
 // hidden while MyWhoosh is in front on that same screen, and when no value arrives.
 import AppKit
 
-/// Values read from the game, as sent by click_shift.py. A missing value is nil.
-struct RideValues: Decodable {
-    struct Profile: Decodable {
-        let heights: [Double]  // 0 to 100, left to right
-        let position: Double   // rider, 0 to 1
-    }
-    var power, cadence, speed, grade, distance, gear, time, zone: String?
-    var heartRate: String?
-    var profile: Profile?
-
-    enum CodingKeys: String, CodingKey {
-        case power, cadence, speed, grade, distance, gear, time, zone, profile
-        case heartRate = "heart_rate"
-    }
-}
-
 private extension NSColor {
     convenience init(hex: Int, alpha: CGFloat = 1) {
         self.init(srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255,

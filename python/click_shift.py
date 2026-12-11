@@ -2,8 +2,8 @@
 """Zwift Click v2 -> MyWhoosh gear shifting.
 
 Connects to the Zwift Click v2 pucks over BLE, decodes button presses and reads
-the MyWhoosh HUD. It is started by the Click Shift app (launcher/), which sends
-the keys and draws the overlay: see emit(). Mapping: buttons.json, written by
+the MyWhoosh HUD. First version of the app, kept as a starting point for Windows: the Mac
+app (app/) no longer uses it. Mapping: buttons.json, written by
 the app window (defaults: DEFAULT_MAPPING).
 
 Protocol notes come from OpenBikeControl/bikecontrol (lib/bluetooth/devices/zwift):
@@ -72,7 +72,7 @@ SIDE_BUTTONS = {
     "right": {"a", "b", "y", "z", "plus"},
 }
 
-# Action run by the app (launcher/Keys.swift) -> label shown in the window.
+# Action run by the app (app/Keys.swift) -> label shown in the window.
 # "key:x" sends the key x to MyWhoosh.
 ACTION_LABELS = {
     "shift_up": "Vitesse +",     # MyWhoosh key K
