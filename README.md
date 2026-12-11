@@ -2,9 +2,9 @@
 
 Use Zwift Click v2 controllers with [MyWhoosh](https://mywhoosh.com) on a Mac, and keep your ride data on screen while you watch something else.
 
-![Ride data above a full-screen video](docs/overlay.png)
+![The two Click v2 controllers and the ride data above a full-screen video](docs/hero.png)
 
-*Overlay at TV size with example values, on a drawn background.*
+*Illustration: drawn controllers and background, real overlay with example values.*
 
 - **Shift gears** in MyWhoosh from the controllers.
 - **See your ride data above any app**: power and power zone, heart rate, cadence, speed, distance, time, grade, the elevation ahead and the current gear.
