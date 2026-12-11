@@ -7,6 +7,7 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
     let web = WKWebView()
     let overlay = Overlay()
     let controllers = Controllers()
+    let updates = Updates()
     let watcher: GameWatcher
     var mapping = Buttons.load()
     var hotKey: HotKey?
@@ -16,7 +17,7 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
     var pageReady = false
 
     lazy var window: NSWindow = {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 660),
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 740),
                               styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         window.title = "Click Shift"
@@ -25,7 +26,7 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
         window.center()
         window.setFrameAutosaveName("fixed")
         window.contentView = web
-        window.setContentSize(NSSize(width: 760, height: 660))  // fixed: only the position is remembered
+        window.setContentSize(NSSize(width: 820, height: 740))  // fixed: only the position is remembered
         return window
     }()
 
@@ -35,6 +36,7 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Log.start()
+        Log.write("Click Shift \(App.version), build \(App.build)")
         // macOS slows down the timers of hidden apps, which would freeze the overlay and the controllers
         activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "ride")
         web.navigationDelegate = self  // the window only appears once the page is ready
@@ -49,6 +51,8 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
         controllers.onChange = { [weak self] in self?.changed($0, $1) }
         watcher.start()
         controllers.start()
+        updates.onAvailable = { [weak self] _ in self?.sendConfig() }
+        updates.start()
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.showPermissions() }
         if UserDefaults.standard.bool(forKey: "autoOpen"), Game.app == nil { openGame() }
     }
@@ -99,6 +103,7 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
     func sendConfig() {
         send(["type": "config", "mapping": mapping, "defaults": Buttons.defaults, "actions": actions,
               "texts": Texts.all[Texts.language] ?? [:], "language": Texts.language,
+              "version": App.version, "update": updates.available?.version as Any? ?? NSNull(),
               "languages": Texts.all.map { [$0.key, $0.value["name"] ?? $0.key] }.sorted { $0[1] < $1[1] },
               "autoOpen": UserDefaults.standard.bool(forKey: "autoOpen")])
     }
@@ -137,6 +142,7 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
             app.mainMenu = mainMenu()
             sendConfig()
         case "open-game": openGame()
+        case "releases": NSWorkspace.shared.open(updates.available?.page ?? Updates.releases)
         case "auto-open": UserDefaults.standard.set(body["on"] as? Bool ?? false, forKey: "autoOpen")
         case "allow": allow(body["permission"] as? String ?? "")
         default: break

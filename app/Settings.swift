@@ -1,6 +1,12 @@
 // Button choices and log, in the user's Library folder.
 import Foundation
 
+/// Set by build.sh: the version comes from Info.plist, the build is the number of commits.
+enum App {
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+    static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+}
+
 /// Texts of strings.json, in the language of the Mac or the one chosen in the window.
 enum Texts {
     static let all: [String: [String: String]] = Bundle.main.url(forResource: "strings", withExtension: "json")

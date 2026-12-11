@@ -17,6 +17,8 @@ fi
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Info.plist "$APP/Contents/Info.plist"
+BUILD=$(git rev-list --count HEAD 2>/dev/null || echo 0)
+/usr/libexec/PlistBuddy -c "Set CFBundleVersion $BUILD" "$APP/Contents/Info.plist"
 cp AppIcon.icns ui.html strings.json ../fonts/*.ttf ../fonts/OFL.txt "$APP/Contents/Resources/"
 # the reason shown by macOS in the Bluetooth question, in each language
 for LANGUAGE in $(sed -n 's/^  "\([a-z]*\)": {$/\1/p' strings.json); do

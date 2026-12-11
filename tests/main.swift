@@ -127,6 +127,21 @@ try Data("{oops".utf8).write(to: file)
 expect(Buttons.load(from: file), Buttons.defaults, "damaged file")
 try FileManager.default.removeItem(at: file.deletingLastPathComponent())
 
+// MARK: updates
+
+func release(_ tag: String, _ page: String = "https://github.com/paulbouvignies/click-shift/releases/tag/x") -> Release {
+    try! JSONDecoder().decode(Release.self, from: Data(#"{"tag_name": "\#(tag)", "html_url": "\#(page)", "other": 1}"#.utf8))
+}
+for (tag, current, newer) in [("v1.0.1", "1.0.0", true), ("v1.10.0", "1.9.2", true), ("2.0.0", "1.9.9", true), ("v1.0.0", "1.0.0", false),
+                              ("v1.0.0", "1.0.1", false), ("v0.9.9", "1.0.0", false), ("nightly", "1.0.0", false), ("v2.0", "1.0.0", false),
+                              ("v2.0.0-beta", "1.0.0", false), ("v2.0.0", "?", false)] {
+    expect(release(tag).isNewer(than: current), newer, "\(tag) after \(current)")
+}
+expect(release("v2.0.0").isTrusted, true, "page of the project")
+for page in ["https://example.com/click-shift/releases/x", "https://github.com/other/click-shift/releases/x", "file:///tmp/x"] {
+    expect(release("v2.0.0", page).isTrusted, false, page)
+}
+
 // MARK: texts
 
 let texts = try JSONDecoder().decode([String: [String: String]].self, from: Data(contentsOf: URL(fileURLWithPath: "app/strings.json")))

@@ -14,13 +14,15 @@ The app speaks English, French, Spanish, German and Italian. It follows the lang
 
 ## Status
 
-This is a personal project, tested on one MacBook (Apple silicon, macOS 27, 1512 × 982 screen) with MyWhoosh 6.4.0. Reading values while riding, the TV layout and shifting while another app is in front still need real-world testing. Reports are welcome.
+Early version (0.x): it works, but expect rough edges and changes. This is a personal project, tested on one MacBook (Apple silicon, macOS 27, 1512 × 982 screen) with MyWhoosh 6.4.0. Reading values while riding, the TV layout and shifting while another app is in front still need real-world testing. Reports are welcome.
 
 ## Requirements
 
 - A Mac with macOS 14 or later
 - Two Zwift Click v2 controllers
 - MyWhoosh, full screen or maximised
+
+Nothing else to install. The app is built for Apple silicon and Intel, but has only run on Apple silicon so far.
 
 ## Install
 
@@ -29,7 +31,7 @@ This is a personal project, tested on one MacBook (Apple silicon, macOS 27, 1512
 3. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. This is needed once per version.
 4. Allow Bluetooth, Screen Recording and Accessibility: the guide in the app shows what is missing and opens the right settings. Then quit and reopen the app.
 
-After an update, macOS can ask for the three permissions again. If a permission looks allowed but does not work, remove Click Shift from that list and add it again.
+The app tells you at the bottom of its window when a new version is out. After an update, macOS can ask for the three permissions again. If a permission looks allowed but does not work, remove Click Shift from that list and add it again.
 
 ### Build it yourself
 
@@ -44,13 +46,17 @@ open "Click Shift.app"
 
 `sh app/package.sh` builds the `.dmg` file.
 
+### Versions
+
+The changes are listed in [CHANGELOG.md](CHANGELOG.md), and the version is shown at the bottom of the app window. To prepare a new version, describe the changes under "Unreleased", then run `sh app/release.sh 0.2.0`.
+
 ## Use
 
 | Connect | Choose the buttons |
 | --- | --- |
 | ![Connection guide](docs/welcome.png) | ![Button settings](docs/buttons.png) |
 
-The app opens on a guide that follows the connection live. Press a button on each controller to wake it up, open MyWhoosh and start a ride.
+The app opens on a guide that follows the connection live. Press a button on each controller to wake it up, open MyWhoosh and start a ride. Then choose **Set up the buttons** to change what each button does. Changes are saved at once.
 
 The overlay goes to a 16:9 screen, such as a TV, when one is connected. Otherwise it stays on the Mac, on both sides of the notch. It hides while MyWhoosh is in front on the same screen. `Ctrl+Alt+H` turns it on or off.
 
@@ -65,9 +71,11 @@ Default buttons:
 | `▲` / `▼` | Volume up / down |
 | `−` | Play / pause |
 
+Tick **Open MyWhoosh at launch** in the button settings to start both apps with one click. During a ride, a message on screen warns you when a controller is lost or its battery is low.
+
 ## How it works
 
-One native Swift app, with no other program to install.
+One native Swift app.
 
 | File, in `app/` | Role |
 | --- | --- |
@@ -77,10 +85,11 @@ One native Swift app, with no other program to install.
 | `Overlay.swift` | Draws the ride data above the other apps |
 | `Keys.swift` | Sends the keys |
 | `Settings.swift` | Button choices, language and log |
+| `Updates.swift` | Looks for a new version on GitHub |
 | `strings.json` | Texts in each language. To add a language, copy a block and translate it |
 | `main.swift`, `ui.html` | App window |
 
-Pictures of the game are read in memory and are never saved or sent. The app does not use the network.
+Pictures of the game are read in memory and are never saved or sent. The only network request asks GitHub for the latest version number, at launch and then once a day. To turn it off: `defaults write local.click-shift checkUpdates -bool NO`.
 
 Run the tests with:
 

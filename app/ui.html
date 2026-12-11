@@ -8,10 +8,11 @@
   @media (prefers-color-scheme: dark) { :root { --bg:#262a31; --text:#f1f3f5; --dim:#a3acb8; --key:#3a404a; --line:#434a55; --ok:#4fd07f; --wait:#f5b83d; --bad:#ff7b7b; } }
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font:14px/1.4 -apple-system, sans-serif; height:100vh; display:flex; flex-direction:column; user-select:none; -webkit-user-select:none; cursor:default; }
-  main { flex:1; display:grid; grid-template-columns:1fr 1fr; align-items:center; padding:44px 28px 8px; min-height:0; }
+  main { flex:1; display:grid; grid-template-columns:1fr 1fr; align-items:center; padding:52px 36px 16px; min-height:0; }
   section { display:flex; flex-direction:column; align-items:center; min-height:0; }
-  svg.puck { width:min(270px, 38vw, 40vh); height:auto; filter:drop-shadow(0 10px 14px rgb(0 0 0 / .35)); transition:opacity .3s; }
+  svg.puck { width:min(250px, 38vw, 37vh); height:auto; filter:drop-shadow(0 10px 14px rgb(0 0 0 / .35)); transition:opacity .3s; }
   section:not([data-s="connected"]) svg.puck { opacity:.5; }
+  #left-note { grid-column:1 / -1; justify-self:center; max-width:670px; margin-top:14px; font-size:13px; line-height:1.45; text-align:center; text-wrap:balance; color:var(--dim); }
   .state { margin-top:10px; font-weight:600; }
   .state b { font-weight:600; }
   .state span { font-weight:400; color:var(--dim); }
@@ -36,7 +37,7 @@
   .b .glow { opacity:0; transition:opacity .25s; }
   .b.on .glow { opacity:1; transition:none; }
 
-  ul { list-style:none; margin-top:12px; display:grid; gap:4px; width:min(270px, 100%); }
+  ul { list-style:none; margin-top:16px; display:grid; gap:8px; width:min(270px, 100%); }
   li { display:flex; align-items:center; gap:9px; padding:2px; border-radius:8px; }
   li.on { background:#19c7ca; }
   select, button { font:inherit; color:var(--text); background:var(--key); border:1px solid var(--line); border-radius:6px; }
@@ -49,6 +50,12 @@
   select:focus-visible, button:focus-visible { outline:3px solid #19c7ca; outline-offset:1px; }
   #language { position:fixed; top:8px; right:12px; z-index:2; flex:none; height:24px; background:transparent; border-color:transparent; color:inherit; }
   body:not(.settings) #language { color:#262c3a; color-scheme:light; }
+  /* below the window title, which takes the clicks above */
+  #back { position:fixed; top:36px; left:22px; display:flex; align-items:center; gap:7px; padding:5px 13px 5px 10px; font-weight:600; }
+  body:not(.settings) #back { display:none; }
+  #version { position:absolute; bottom:12px; left:50%; translate:-50%; padding:2px 8px; border:0; background:none; font-size:12px; font-weight:600; color:#4f3d10; }
+  #version.new { bottom:10px; padding:4px 14px; border-radius:20px; background:#262c3a; color:#ffd23f; }
+  #version:hover { text-decoration:underline; }
   svg .b { cursor:pointer; }
   dialog { margin:auto; border:1px solid var(--line); border-radius:12px; padding:22px 26px; background:var(--bg); color:var(--text); text-align:center; width:330px; }
   dialog::backdrop { background:rgb(0 0 0 / .4); }
@@ -58,11 +65,11 @@
   li b { width:25px; height:25px; border-radius:6px; display:grid; place-items:center; background:var(--key); border:1px solid var(--line); color:var(--text); font-size:13px; }
   [hidden] { display:none !important; }
   #welcome { position:fixed; inset:0; z-index:1; overflow:auto; background:linear-gradient(#ffdc5a, #ffb02e); color:#262c3a; color-scheme:light;
-             display:flex; flex-direction:column; align-items:center; justify-content:safe center; padding:40px 32px 28px; }
+             display:flex; flex-direction:column; align-items:center; justify-content:safe center; padding:44px 36px 44px; }
   #welcome .pair { display:flex; gap:26px; }
   #welcome svg.puck { width:min(170px, 25vh); opacity:1; }
-  #welcome h1 { font-size:27px; font-weight:750; margin:16px 0 18px; text-align:center; }
-  #welcome ol { list-style:none; width:min(500px, 100%); display:grid; gap:14px; }
+  #welcome h1 { font-size:27px; font-weight:750; margin:22px 0 26px; text-align:center; }
+  #welcome ol { list-style:none; width:min(520px, 100%); display:grid; gap:20px; }
   #welcome li { display:grid; grid-template-columns:30px 1fr; gap:14px; align-items:start; padding:0; }
   #welcome li i { width:30px; height:30px; border-radius:50%; border:2px solid #262c3a; display:grid; place-items:center; font-style:normal; font-weight:700; }
   #welcome li.done i { background:#262c3a; color:#ffd23f; }
@@ -73,12 +80,12 @@
   #step-permissions .allow { display:flex; gap:8px; margin-top:7px; }
   #step-permissions button { background:#fff8; border:1.5px solid #262c3a; color:#262c3a; font-weight:600; padding:4px 11px; }
   #step-permissions button:disabled { opacity:1; border-color:transparent; background:transparent; padding-left:0; }
-  #welcome .go { display:flex; gap:12px; margin-top:24px; }
+  #welcome .go { display:flex; gap:14px; margin-top:32px; }
   #welcome .go button { margin:0; font-size:15px; font-weight:600; padding:10px 20px; border-radius:9px; border:2px solid #262c3a; background:transparent; color:#262c3a; }
   #welcome .go button.main { background:#262c3a; color:#fff; }
   #welcome .go button:focus-visible { outline-color:#fff; }
 
-  footer { border-top:1px solid var(--line); padding:10px 20px; color:var(--dim); display:flex; align-items:center; gap:8px; }
+  footer { border-top:1px solid var(--line); padding:13px 24px; color:var(--dim); display:flex; align-items:center; gap:8px; }
   #game { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   footer strong { color:var(--text); font-weight:600; }
   .ok { color:var(--ok); } .wait { color:var(--wait); } .bad { color:var(--bad); }
@@ -96,12 +103,15 @@
     <li id="step-ride"><i>3</i><div><strong data-t="ride"></strong><span></span></div></li>
   </ol>
   <div class="go"><button id="open" class="main"></button><button id="setup" data-t="setup"></button></div>
+  <button id="version"></button>
 </div>
 <main>
   <section id="left" data-side="left" data-s="scanning"></section>
   <section id="right" data-side="right" data-s="scanning"></section>
+  <p id="left-note" data-t="left_note"></p>
 </main>
-<footer><strong>MyWhoosh</strong><span id="game">…</span><label><input type="checkbox" id="auto"><span data-t="auto"></span></label><button id="reset" data-t="reset"></button><button id="help" data-t="help"></button></footer>
+<footer><strong>MyWhoosh</strong><span id="game">…</span><label><input type="checkbox" id="auto"><span data-t="auto"></span></label><button id="reset" data-t="reset"></button></footer>
+<button id="back"><svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M6.5 1.5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="back"></span></button>
 <select id="language"></select>
 <dialog id="ask"><strong data-t="ask"></strong><p></p><button data-t="cancel"></button></dialog>
 
@@ -161,6 +171,10 @@
   function showConfig() {
     document.documentElement.lang = config.language;
     document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
+    const version = document.getElementById("version");
+    version.textContent = config.update ? t("update", { n: config.update }) : `Click Shift ${config.version}`;
+    if (config.update && !version.classList.contains("new")) move([version], { scale: [.9, 1.06, 1] }, { duration: 420 });
+    version.classList.toggle("new", !!config.update);
     const language = document.getElementById("language");
     language.replaceChildren(...config.languages.map(([id, name]) => new Option(name, id)));
     language.value = config.language;
@@ -248,11 +262,11 @@
     pucks[puck.side] = puck;
     if (puck.status === "connected" && before && !["connected", "resetting"].includes(before)) hop(puck.side);
     const section = document.getElementById(puck.side);
-    // the left puck restarts every 40 s: not worth showing
+    // the left puck restarts every 40 s: the text says so, but the drawing does not blink each time
     const status = puck.status === "resetting" ? "connected" : puck.status;
     document.querySelectorAll(`[data-side="${puck.side}"]`).forEach(e => e.dataset.s = status);
     const battery = puck.battery == null || puck.status !== "connected" ? "" : ", " + t("battery", { n: puck.battery });
-    section.querySelector(".state span").textContent = t("status_" + status) + battery;
+    section.querySelector(".state span").textContent = t("status_" + puck.status) + battery;
     for (const e of section.querySelectorAll("svg .b")) light(puck.side, e.dataset.b, puck.pressed.includes(e.dataset.b));
     showWelcome();
   }
@@ -295,7 +309,12 @@
     document.querySelector("main").inert = document.querySelector("footer").inert = welcome;
   }
   document.getElementById("setup").onclick = () => showView(false);
-  document.getElementById("help").onclick = () => showView(true);
+  document.getElementById("version").onclick = () => send({ type: "releases" });
+  document.getElementById("back").onclick = () => showView(true);
+  // Escape goes back too, but first closes an open question
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !ask.open && document.body.classList.contains("settings")) showView(true);
+  });
   document.getElementById("open").onclick = () => send({ type: "open-game" });
   document.getElementById("language").onchange = e => send({ type: "language", language: e.target.value });
   const auto = document.getElementById("auto");

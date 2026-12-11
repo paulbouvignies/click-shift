@@ -41,7 +41,6 @@
     "game_error": "Lecture impossible",
     "auto": "Ouvrir MyWhoosh au lancement",
     "reset": "Boutons par défaut",
-    "help": "Aide",
     "none": "Aucune action",
     "other_key": "Autre touche MyWhoosh…",
     "key": "Touche {key} dans MyWhoosh",
@@ -74,7 +73,11 @@
     "game_failed": "MyWhoosh ne s’ouvre pas.",
     "close_window": "Fermer la fenêtre",
     "quit": "Quitter Click Shift",
-    "bluetooth_reason": "Click Shift se connecte aux manettes Zwift Click."
+    "bluetooth_reason": "Click Shift se connecte aux manettes Zwift Click.",
+    "left_note": "Pourquoi la manette gauche se coupe ? Zwift la verrouille après environ 50 s. Click Shift la redémarre donc toutes les 40 s, et ses boutons ne répondent pas pendant 5 à 8 s. Garde les vitesses sur la droite.",
+    "status_resetting": "Redémarre, quelques secondes…",
+    "back": "Retour",
+    "update": "Télécharger la version {n}"
   },
   "en": {
     "name": "English",
@@ -118,7 +121,6 @@
     "game_error": "Cannot read the game",
     "auto": "Open MyWhoosh at launch",
     "reset": "Default buttons",
-    "help": "Help",
     "none": "No action",
     "other_key": "Other MyWhoosh key…",
     "key": "Key {key} in MyWhoosh",
@@ -151,7 +153,11 @@
     "game_failed": "MyWhoosh does not open.",
     "close_window": "Close Window",
     "quit": "Quit Click Shift",
-    "bluetooth_reason": "Click Shift connects to the Zwift Click controllers."
+    "bluetooth_reason": "Click Shift connects to the Zwift Click controllers.",
+    "left_note": "Why does the left controller cut out? Zwift locks it after about 50 s. Click Shift restarts it every 40 s, and its buttons do not answer for 5 to 8 s. Keep gear shifting on the right one.",
+    "status_resetting": "Restarting, a few seconds…",
+    "back": "Back",
+    "update": "Download version {n}"
   },
   "es": {
     "name": "Español",
@@ -195,7 +201,6 @@
     "game_error": "No se puede leer el juego",
     "auto": "Abrir MyWhoosh al iniciar",
     "reset": "Botones por defecto",
-    "help": "Ayuda",
     "none": "Ninguna acción",
     "other_key": "Otra tecla de MyWhoosh…",
     "key": "Tecla {key} en MyWhoosh",
@@ -228,7 +233,11 @@
     "game_failed": "MyWhoosh no se abre.",
     "close_window": "Cerrar ventana",
     "quit": "Salir de Click Shift",
-    "bluetooth_reason": "Click Shift se conecta a los mandos Zwift Click."
+    "bluetooth_reason": "Click Shift se conecta a los mandos Zwift Click.",
+    "left_note": "¿Por qué se corta el mando izquierdo? Zwift lo bloquea tras unos 50 s. Click Shift lo reinicia cada 40 s y sus botones no responden durante 5 a 8 s. Deja las marchas en el derecho.",
+    "status_resetting": "Reiniciando, unos segundos…",
+    "back": "Volver",
+    "update": "Descargar la versión {n}"
   },
   "de": {
     "name": "Deutsch",
@@ -272,7 +281,6 @@
     "game_error": "Spiel nicht lesbar",
     "auto": "MyWhoosh beim Start öffnen",
     "reset": "Standardtasten",
-    "help": "Hilfe",
     "none": "Keine Aktion",
     "other_key": "Andere MyWhoosh-Taste…",
     "key": "Taste {key} in MyWhoosh",
@@ -305,7 +313,11 @@
     "game_failed": "MyWhoosh lässt sich nicht öffnen.",
     "close_window": "Fenster schließen",
     "quit": "Click Shift beenden",
-    "bluetooth_reason": "Click Shift verbindet sich mit den Zwift Click Controllern."
+    "bluetooth_reason": "Click Shift verbindet sich mit den Zwift Click Controllern.",
+    "left_note": "Warum setzt der linke Controller aus? Zwift sperrt ihn nach etwa 50 s. Click Shift startet ihn alle 40 s neu, dann reagieren seine Tasten 5 bis 8 s nicht. Lass die Gänge auf dem rechten.",
+    "status_resetting": "Neustart, einige Sekunden…",
+    "back": "Zurück",
+    "update": "Version {n} laden"
   },
   "it": {
     "name": "Italiano",
@@ -349,7 +361,6 @@
     "game_error": "Lettura impossibile",
     "auto": "Apri MyWhoosh all’avvio",
     "reset": "Pulsanti predefiniti",
-    "help": "Aiuto",
     "none": "Nessuna azione",
     "other_key": "Altro tasto MyWhoosh…",
     "key": "Tasto {key} in MyWhoosh",
@@ -382,6 +393,10 @@
     "game_failed": "MyWhoosh non si apre.",
     "close_window": "Chiudi finestra",
     "quit": "Esci da Click Shift",
-    "bluetooth_reason": "Click Shift si collega ai controller Zwift Click."
+    "bluetooth_reason": "Click Shift si collega ai controller Zwift Click.",
+    "left_note": "Perché il controller sinistro si interrompe? Zwift lo blocca dopo circa 50 s. Click Shift lo riavvia ogni 40 s e i suoi pulsanti non rispondono per 5-8 s. Tieni le marce sul destro.",
+    "status_resetting": "Riavvio, qualche secondo…",
+    "back": "Indietro",
+    "update": "Scarica la versione {n}"
   }
 }
