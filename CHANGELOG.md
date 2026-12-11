@@ -4,6 +4,8 @@ Version numbers are MAJOR.MINOR.PATCH: breaking changes, new features, bug fixes
 
 ## Unreleased
 
+## 0.1.0 (2026-12-12)
+
 First public version.
 
 - Gear shifting in MyWhoosh with two Zwift Click v2 controllers
