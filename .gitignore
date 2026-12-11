@@ -1,0 +1,8 @@
+.DS_Store
+.venv/
+__pycache__/
+*.log
+Click Shift.app/
+
+# personal button choices, written by the app
+buttons.json
