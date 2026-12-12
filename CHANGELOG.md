@@ -4,6 +4,8 @@ Version numbers are MAJOR.MINOR.PATCH: breaking changes, new features, bug fixes
 
 ## Unreleased
 
+## 0.2.0 (2026-12-12)
+
 - Move left and right in MyWhoosh, for as long as the button is held. On a new installation, `◀` and `▶` do it
 - A double press and a long press can each have their own action, on every button
 - New button settings: one controller at a time, with a card for each button linked to it on the drawing

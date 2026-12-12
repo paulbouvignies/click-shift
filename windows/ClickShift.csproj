@@ -10,7 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Click Shift</AssemblyName>
     <RootNamespace>ClickShift</RootNamespace>
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <PathMap>$(MSBuildProjectDirectory)=/windows</PathMap>
     <ApplicationManifest>app.manifest</ApplicationManifest>
