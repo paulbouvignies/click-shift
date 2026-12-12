@@ -113,14 +113,34 @@
 
   /* Below */
   section { padding:clamp(64px, 9vw, 120px) var(--side); }
-  .buttons { overflow:clip; }
-  .buttons .wrap { display:grid; grid-template-columns:1fr 1.15fr; gap:40px 72px; align-items:center; }
-  .buttons h2 + p { margin-top:18px; }
-  dl { margin-top:26px; display:grid; grid-template-columns:auto 1fr; gap:10px 18px; align-items:center; }
-  dt { display:flex; gap:6px; }
-  dt b { min-width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:#2c2f34; color:#fff; font-weight:700; line-height:1; }
-  dt b.pink { background:#c92d8c; }
-  .shot { display:block; width:100%; height:auto; border-radius:14px; border:1px solid #cfd5db; }
+  .buttons { background:var(--window); overflow:clip; padding-block:clamp(56px, 6vw, 80px); }
+  .head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:22px 40px; } .head > div:first-child { flex:1 1 26em; }
+  .buttons .lead { max-width:44em; margin-top:18px; }
+  .tabs { display:inline-flex; gap:3px; padding:4px; border-radius:12px; background:#ccd3db; }
+  .tabs button { font:inherit; font-weight:600; color:inherit; padding:8px 24px; border:0; border-radius:9px; background:none; cursor:pointer; }
+  .tabs button[aria-pressed="true"] { background:#fff; }
+  .map { position:relative; display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 320px) minmax(0, 1fr); gap:0 clamp(28px, 4vw, 56px); align-items:center; margin-top:28px; }
+  .middle svg { display:block; width:100%; height:auto; overflow:visible; filter:drop-shadow(0 16px 18px rgb(30 35 50 / .3)); touch-action:manipulation; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  .hold { fill:none; stroke:#19c7ca; stroke-width:5; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1; opacity:0; }
+  .b.held .hold { opacity:1; stroke-dashoffset:0; transition:stroke-dashoffset .5s linear; }
+  .cards { display:grid; gap:20px; }
+  .card { padding:14px 18px 16px; border-radius:14px; background:#fff; transition:box-shadow .2s; }
+  .card:hover, .card:focus-within { box-shadow:0 0 0 2px #19b3b6; }
+  .card h3 { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .card h3 b { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:#2c2f34; color:#fff; font-size:.9375rem; font-weight:800; }
+  .row { display:grid; grid-template-columns:4.4em 34px minmax(0, 1fr); align-items:center; height:38px; margin:0 -8px; padding:0 8px; border-radius:8px; transition:background .5s; }
+  .row.lit { background:#8fe6e8; transition:none; }
+  .row label { font-size:.9375rem; color:var(--soft); }
+  .row.lit label { color:var(--ink); }
+  .row i { width:25px; height:25px; border-radius:7px; display:grid; place-items:center; background:var(--window); }
+  .row i.game { background:var(--yellow); } .row i.over { background:#19c7ca; }
+  .row i svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  .row select { font:inherit; font-size:.9375rem; width:100%; height:30px; padding:0 6px; color:inherit; background:#fff; border:1px solid #cfd5db; border-radius:7px; text-overflow:ellipsis; cursor:pointer; }
+  .row.none i { visibility:hidden; } .row.none select { color:var(--soft); }
+  .lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+  .lines path { fill:none; stroke:#7d8697; stroke-width:1.5; stroke-dasharray:1; } .lines circle { fill:#fff; stroke:#7d8697; stroke-width:1.5; }
+  .lines .now path, .lines .now circle { stroke:#0f9598; stroke-width:3; }
+  .result { min-height:3.2em; margin-top:18px; font-weight:600; text-align:center; text-wrap:balance; }
 
   .place { background:var(--ink); color:#fff; }
   .place :focus-visible { outline-color:var(--yellow); }
@@ -160,8 +180,14 @@
   footer p { max-width:62ch; }
   footer nav { display:flex; flex-direction:column; gap:6px; }
 
+  @media (max-width:1100px) {
+    /* only the card of the last button pressed */
+    .map { grid-template-columns:minmax(0, 1fr); gap:22px; justify-items:center; } .middle { order:-1; width:min(100%, 420px); } .middle svg { width:min(56vw, 290px); margin:auto; } .head > div:first-child { flex-basis:100%; }
+    .cards { width:min(100%, 460px); } .cards:not(:has(.now)), .card:not(.now), .lines { display:none; }
+    .card.now { box-shadow:none; }
+  }
   @media (max-width:860px) {
-    .intro, .buttons .wrap, .two, .paths, .know .wrap, footer .wrap { grid-template-columns:1fr; }
+    .intro, .two, .paths, .know .wrap, footer .wrap { grid-template-columns:1fr; }
     .values { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:28px 20px; }
     .values li:last-child { grid-column:1 / -1; }
     .bar a:not(.name, .button) { display:none; }
@@ -171,7 +197,6 @@
   }
   @media (max-width:760px) {
     /* the controllers go under the screen, at a size that fingers can use */
-    .moves .shot:not(.in) { transform:translateY(50px); }
     .stage { width:100%; min-width:0; display:grid; grid-template-columns:1fr 1fr; gap:0 16px; justify-items:center; }
     .screen { grid-column:1 / -1; width:100%; aspect-ratio:4/3; border-width:6px; border-radius:14px; }
     .puck { position:relative; inset:auto !important; width:min(100%, 220px); margin-top:-22px; z-index:1; }
@@ -224,10 +249,10 @@
   .moves .in .drop, .moves .in .rise { opacity:1; transform:none; }
   .moves .two > div + div .drop { transition-delay:.85s; } .moves .two > div + div .rise { transition-delay:1.05s; }
 
-  .moves .shot { transform:perspective(1200px) rotateY(-22deg) translateX(70px); opacity:0; transition:transform .9s cubic-bezier(.2,.8,.2,1), opacity .4s; }
-  .moves .shot.in { transform:none; opacity:1; }
-  .moves dl.in dt b { animation:push .4s calc(.3s + var(--i) * .16s) backwards; }
-  @keyframes push { from { transform:scale(0); } 60% { transform:scale(1.2); } 80% { transform:scale(.88); } }
+  .moves .map .cards { opacity:0; transform:translateX(-50px); transition:transform .7s cubic-bezier(.2,.8,.2,1), opacity .4s; } .moves .map .middle + .cards { transform:translateX(50px); }
+  .moves .map.in .cards { opacity:1; transform:none; }
+  .moves .map .lines path { stroke-dashoffset:1; transition:stroke-dashoffset .6s .45s ease-in-out; } .moves .map.in .lines path { stroke-dashoffset:0; }
+  .moves .map .lines circle { opacity:0; transition:opacity .2s 1s; } .moves .map.in .lines circle { opacity:1; }
 
   .moves ol li::before { transform:scale(0) rotate(-120deg); transition:transform .5s calc(.1s + var(--i) * .13s) cubic-bezier(.2,.9,.3,1.5); }
   .moves ol.in li::before { transform:none; }
@@ -268,7 +293,7 @@
 
 <nav class="bar" aria-label="Main"><div class="wrap">
   <a class="name" href="#top">Click Shift</a>
-  <a href="#values">Ride data</a><a href="#buttons">Buttons</a><a href="#questions">Questions</a><a href="https://github.com/paulbouvignies/click-shift">GitHub</a>
+  <a href="#buttons">Buttons</a><a href="#values">Ride data</a><a href="#questions">Questions</a><a href="https://github.com/paulbouvignies/click-shift">GitHub</a>
   <select id="language" aria-label="Language"></select>
   <a class="button" href="#download">Download</a>
 </div></nav>
@@ -278,7 +303,7 @@
     <div class="intro">
       <h1>Shift gears without leaving the match</h1>
       <div>
-        <p>Click Shift connects your Zwift Click v2 controllers to MyWhoosh, and keeps your ride data on top of whatever you watch.</p>
+        <p>Change gear, move across the road and control the video from your Zwift Click v2 controllers. Your MyWhoosh ride data stays on top of whatever you watch.</p>
         <div class="get"><a class="button" data-file=".dmg" href="https://github.com/paulbouvignies/click-shift/releases/latest">Download for Mac</a><a class="button" data-file=".exe" href="https://github.com/paulbouvignies/click-shift/releases/latest">Download for Windows</a><small>Free and open source. <span class="version">macOS 14 or later, Windows 10 or 11.</span></small></div>
       </div>
     </div>
@@ -316,6 +341,13 @@
 </header>
 
 <main>
+  <section class="buttons" id="buttons"><div class="wrap">
+    <div class="head"><div><h2>Ten buttons, thirty actions</h2>
+    <p class="lead">Each button has a simple, a double and a long press. Choose what they do, as in the app, then try them on the controller.</p></div>
+    <div class="tabs" role="group" aria-label="Controller"><button data-side="left">Left</button><button data-side="right">Right</button></div></div>
+    <div class="map"></div>
+  </div></section>
+
   <section id="values"><div class="wrap">
     <h2>Watch anything. Miss nothing of the ride.</h2>
     <ul class="values">
@@ -347,20 +379,6 @@
         <p>Connect a TV and the overlay moves there. Use an extended desktop: MyWhoosh on the computer, the video on the TV.</p>
       </div>
     </div>
-  </div></section>
-
-  <section class="buttons" id="buttons"><div class="wrap">
-    <div>
-      <h2>Ten buttons, your choice</h2>
-      <p>Shifting and video controls work from the start. Give any button another job: tracks, mute, the overlay, or any MyWhoosh key.</p>
-      <dl>
-        <dt><b class="pink">B</b></dt><dd>Harder gear</dd>
-        <dt><b>+</b></dt><dd>Easier gear</dd>
-        <dt><b>▲</b><b>▼</b></dt><dd>Volume up and down</dd>
-        <dt><b>−</b></dt><dd>Play or pause</dd>
-      </dl>
-    </div>
-    <img class="shot" src="buttons.png" width="1640" height="1480" loading="lazy" alt="The button settings in Click Shift: both controllers, with a menu for the action of each button">
   </div></section>
 
   <section class="install" id="download"><div class="wrap">
@@ -395,6 +413,8 @@
     <div>
       <details><summary>Do I need a Zwift subscription?</summary><p>No. Click Shift talks to the controllers directly. Close Zwift and BikeControl before you ride, because a controller connects to one app at a time.</p></details>
       <details><summary>How finished is it?</summary><p>It is an early version of a personal project, so expect rough edges. The Mac version is tested on one Apple silicon MacBook. The Windows version is newer and still needs testing with real controllers. <a href="https://github.com/paulbouvignies/click-shift/issues">Tell me how it goes</a>.</p></details>
+      <details><summary>Does a double press slow down my gears?</summary><p>Only on a button that has one. It waits 0.3 seconds, in case a second press comes. A button with a single action answers at once, so keep double presses off your gears.</p></details>
+      <details><summary>Can I steer with a video in front?</summary><p>That is not tested yet. Click Shift sends the key to MyWhoosh, but the game may ignore it behind another window. Put MyWhoosh in front to steer.</p></details>
       <details><summary>Why does the left controller pause?</summary><p>Zwift locks it after about 50 seconds, so Click Shift restarts it every 40. Its buttons stop for a few seconds each time. Keep gear shifting on the right one.</p></details>
       <details><summary>Why is a value missing?</summary><p>Click Shift reads the numbers from the MyWhoosh window. Keep it at least 1280 pixels wide, with the mini map visible. A game update can break the reading until Click Shift is updated.</p></details>
       <details><summary>What happens to the pictures of my screen?</summary><p>They are read in memory, never saved and never sent. The app only goes online to ask GitHub for the latest version number.</p></details>
@@ -440,8 +460,8 @@
     <circle cx="${x}" cy="${y}" r="20" fill="${color}" stroke="#101113" stroke-width="2"/><text x="${x}" y="${y + 7}" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">${name.toUpperCase()}</text>`);
   const grip = "M89 213Q120 190 151 213L147 246Q144 264 120 264T93 246Z";
   const shift = (name, label, sign) => button(name, label, `<path d="${grip}" fill="#2c2f34"/><path d="${grip}" fill="url(#grip)"/><path class="glow" d="${grip}" fill="#19c7ca"/><path d="${sign}" stroke="#f2f3f4" stroke-width="4" stroke-linecap="round"/>`);
-  one(".puck.left").insertAdjacentHTML("beforeend", arrow("up", "Up: volume up", 120, 80, 0) + arrow("left", "Left: no action", 76, 124, -90)
-    + arrow("right", "Right: no action", 164, 124, 90) + arrow("down", "Down: volume down", 120, 168, 180) + shift("minus", "Minus: play or pause", "M112 235h16"));
+  one(".puck.left").insertAdjacentHTML("beforeend", arrow("up", "Up: volume up", 120, 80, 0) + arrow("left", "Left: move left", 76, 124, -90)
+    + arrow("right", "Right: move right", 164, 124, 90) + arrow("down", "Down: volume down", 120, 168, 180) + shift("minus", "Minus: play or pause", "M112 235h16"));
   one(".puck.right").insertAdjacentHTML("beforeend", round("y", "Y: no action", 120, 79, "#2595b4") + round("z", "Z: no action", 75, 124, "#e0561d")
     + round("a", "A: no action", 165, 124, "#37a552") + round("b", "B: harder gear", 120, 169, "#c92d8c") + shift("plus", "Plus: easier gear", "M112 235h16M120 227v16"));
 
@@ -465,7 +485,7 @@
     document.documentElement.lang = language;
     texts.forEach(show => show());
     one(".said").innerHTML = t(INTRO);
-    one(".shot").src = language === "en" ? "buttons.png" : `buttons-${language}.png`;
+    showMap();
     showVersion();
   }
   function showVersion() {
@@ -478,6 +498,141 @@
     try { localStorage.language = language; } catch { /* private window: the address keeps it */ }
     history.replaceState(null, "", `?lang=${language}${location.hash}`);
     showLanguage();
+  };
+
+  // The buttons, as in the app. "b" is a simple press on B, "b:double" a double press and "b:long" a long one.
+  const KEYS = { up: "▲", down: "▼", left: "◀", right: "▶", minus: "−", y: "Y", z: "Z", a: "A", b: "B", plus: "+" };
+  const COLORS = { y: "#2595b4", z: "#e0561d", a: "#37a552", b: "#c92d8c" };
+  const ORDER = { left: ["up", "left", "down", "right", "minus"], right: ["y", "z", "b", "a", "plus"] };  // three cards on the left, two on the right
+  const KINDS = [["", "Simple", "Press on {n}:"], [":double", "Double", "Double press on {n}:"], [":long", "Long", "Long press on {n}:"]];
+  const CENTERS = { up: [120, 80], down: [120, 168], left: [76, 124], right: [164, 124], minus: [120, 238], y: [120, 79], z: [75, 124], a: [165, 124], b: [120, 169], plus: [120, 238] };
+  const DOES = {  // name, group and icon of each action
+    shift_up: ["Gear +", "game", "M5 13l7-7 7 7M5 20l7-7 7 7"], shift_down: ["Gear −", "game", "M5 4l7 7 7-7M5 11l7 7 7-7"],
+    steer_left: ["Move left", "game", "M20 12H4M11 5l-7 7 7 7"], steer_right: ["Move right", "game", "M4 12h16M13 5l7 7-7 7"],
+    volume_up: ["Volume +", "media", "M3 9v6h4l5 4V5L7 9zM19 9v6M16 12h6"], volume_down: ["Volume −", "media", "M3 9v6h4l5 4V5L7 9zM16 12h6"], mute: ["Mute", "media", "M3 9v6h4l5 4V5L7 9zM16 9l6 6M22 9l-6 6"],
+    play_pause: ["Play / pause", "media", "M4 5v14l9-7zM17 5v14M21 5v14"], next_track: ["Next track", "media", "M5 5v14l11-7zM20 5v14"], previous_track: ["Previous track", "media", "M19 5v14L8 12zM4 5v14"],
+    hud_toggle: ["Show / hide the HUD", "over", "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 10v4M10 12h4"],
+  };
+  const GROUPS = { game: "MyWhoosh", media: "Video and music", over: "Click Shift" };
+  const mapping = { b: "shift_up", plus: "shift_down", up: "volume_up", down: "volume_down", left: "steer_left", right: "steer_right", minus: "play_pause",
+    y: "play_pause", "y:double": "hud_toggle", "y:long": "mute", z: "previous_track", "z:double": "mute", "z:long": "steer_left", a: "next_track", "a:double": "hud_toggle", "a:long": "steer_right",
+    "minus:double": "next_track", "minus:long": "previous_track", "up:double": "next_track", "up:long": "mute", "down:double": "previous_track" };
+  let side = "right", now = "y";  // the controller on screen and the last button used
+  const map = one(".map"), lit = {};
+  const result = text => one(".result").textContent = text;
+
+  function showMap() {
+    const options = chosen => `<option value="">${t("No action")}</option>` + Object.entries(GROUPS).map(([id, label]) => `<optgroup label="${t(label)}">${
+      Object.entries(DOES).filter(([, does]) => does[1] === id).map(([action, [name]]) => `<option value="${action}"${action === chosen ? " selected" : ""}>${t(name)}</option>`).join("")}</optgroup>`).join("");
+    const cards = names => `<div class="cards">${names.map(name => `<div class="card" data-b="${name}"><h3><b style="background:${COLORS[name] ?? ""}" aria-hidden="true">${KEYS[name]}</b>${t("Button {n}", KEYS[name])}</h3>${
+      KINDS.map(([kind, label]) => { const slot = name + kind; return `<div class="row" data-slot="${slot}"><label for="on-${slot}">${t(label)}</label><i></i><select id="on-${slot}" aria-label="${t("Button {n}", KEYS[name])}, ${t(label)}">${options(mapping[slot])}</select></div>`; }).join("")}</div>`).join("")}</div>`;
+    map.innerHTML = `${cards(ORDER[side].slice(0, 3))}<div class="middle"><svg viewBox="-6 -4 252 282" role="group" aria-label="${t(side === "left" ? "Left controller" : "Right controller")}">${
+      one(`.puck.${side}`).innerHTML}</svg><p class="result" role="status"></p></div>${cards(ORDER[side].slice(3))}<svg class="lines" aria-hidden="true"></svg>`;
+    for (const b of map.querySelectorAll(".b")) {
+      const name = b.dataset.b, [x, y] = CENTERS[name];
+      b.setAttribute("aria-label", t("Button {n}", KEYS[name]));
+      b.classList.remove("on");
+      b.insertAdjacentHTML("beforeend", `<circle class="hold" cx="${x}" cy="${y}" r="31" pathLength="1" transform="rotate(-90 ${x} ${y})"/>`);
+      const down = () => { push(b); b.classList.add("held"); choose(name); presses.down(name); };
+      const up = () => { if (b.classList.contains("held")) { b.classList.remove("held"); presses.up(name); } };
+      b.onpointerdown = e => { if (e.button === 0) { b.setPointerCapture(e.pointerId); down(); } };
+      b.onpointerup = b.onpointercancel = b.onblur = up;
+      b.oncontextmenu = e => e.preventDefault();
+      b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!e.repeat) down(); } };
+      b.onkeyup = e => { if (e.key === "Enter" || e.key === " ") up(); };
+    }
+    for (const card of map.querySelectorAll(".card")) card.onpointerenter = card.onfocusin = () => choose(card.dataset.b);
+    for (const select of map.querySelectorAll("select")) {
+      select.onfocus = () => choose(select.closest(".card").dataset.b);
+      select.onchange = () => {
+        const row = select.parentElement, slot = row.dataset.slot;
+        if (select.value) mapping[slot] = select.value; else delete mapping[slot];
+        showIcon(row);
+        const [name, kind = ""] = slot.split(":");
+        result(`${t(KINDS.find(([id]) => id === (kind && `:${kind}`))[2], KEYS[name])} ${t(DOES[select.value]?.[0] ?? "No action")}.`);
+      };
+    }
+    map.querySelectorAll(".row").forEach(showIcon);
+    document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.side === side));
+    drawLines();
+    choose(now);
+    result(t("Press a button once, twice, or hold it."));
+  }
+  function showIcon(row) {
+    const does = DOES[mapping[row.dataset.slot]], icon = row.querySelector("i");
+    row.classList.toggle("none", !does);
+    icon.className = does?.[1] ?? "";
+    icon.innerHTML = does ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${does[2]}"/></svg>` : "";
+  }
+  function choose(name) {
+    now = name;
+    map.querySelectorAll(".card, .lines g").forEach(e => e.classList.toggle("now", e.dataset.b === name));
+  }
+  // Lines from each card to its button on the drawing
+  function drawLines() {
+    choose(now);
+    if (!map.querySelector(".card:not(.now)").offsetParent) return;  // one card at a time on a small screen
+    const middle = map.querySelector(".middle"), scale = middle.clientWidth / 252;
+    const ENDS = [[120, 58], [52, 118], [104, 186], [188, 118], [140, 230]];
+    map.querySelector(".lines").innerHTML = ORDER[side].map((name, i) => {
+      const card = map.querySelector(`.card[data-b="${name}"]`), cards = card.offsetParent === map ? { offsetLeft: 0, offsetTop: 0 } : card.offsetParent;  // a moving parent counts too
+      const x = middle.offsetLeft + (ENDS[i][0] + 6) * scale, y = middle.offsetTop + (ENDS[i][1] + 4) * scale;
+      const from = cards.offsetLeft + card.offsetLeft + (i < 3 ? card.offsetWidth : 0), level = cards.offsetTop + card.offsetTop + 29, elbow = i === 0 ? x : from + (i < 3 ? 22 : -22);
+      return `<g data-b="${name}"><path pathLength="1" d="M${from} ${level}H${elbow}L${x} ${y}"/><circle cx="${x}" cy="${y}" r="4"/></g>`;
+    }).join("");
+    choose(now);
+  }
+  addEventListener("resize", drawLines);
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    if (b.dataset.side === side) return;
+    [side, now] = [b.dataset.side, b.dataset.side === "left" ? "minus" : "y"];
+    showMap();
+    if (!still) map.querySelector(".middle svg").animate({ rotate: [side === "left" ? "-80deg" : "80deg", "0deg"] }, { duration: 450, easing: "cubic-bezier(.2,.8,.3,1)" });
+  });
+
+  // Runs a press. Returns how to end an action that lasts as long as the button.
+  function start(name, kind) {
+    const action = mapping[name + kind], row = map.querySelector(`[data-slot="${name + kind}"]`);
+    const [does] = DOES[action] ?? ["No action"], steers = action?.startsWith("steer");
+    result(`${t(KINDS.find(([id]) => id === kind)[2], KEYS[name])} ${t(does)}.`);
+    clearTimeout(lit[name + kind]);
+    row?.classList.add("lit");
+    const off = () => lit[name + kind] = setTimeout(() => row?.classList.remove("lit"), 500);
+    if (steers) return off;
+    off();
+  }
+  // Explains a double or a long press that has no action, as nothing more happens in the app
+  function missing(name, kind) {
+    start(name, kind);
+    result(t(kind === ":long" ? "{n} has no long press yet. Choose one on its card." : "{n} has no double press yet. Choose one on its card.", KEYS[name]));
+  }
+  // The same rules as app/Presses.swift
+  const presses = {
+    state: {}, ended: {}, hint: 0,
+    down(name) {
+      this.run(name);
+      const steers = mapping[name]?.startsWith("steer");
+      if (!mapping[`${name}:double`] && performance.now() - this.ended[name] < 300) missing(name, ":double");
+      else if (!mapping[`${name}:long`] && !steers) this.hint = setTimeout(missing, 520, name, ":long");
+    },
+    run(name) {
+      const before = this.state[name], twice = mapping[`${name}:double`], long = mapping[`${name}:long`];
+      clearTimeout(before?.timer);
+      if (before?.tapped && twice) this.state[name] = { release: start(name, ":double") };
+      else if (!twice && !long) this.state[name] = { release: start(name, "") };
+      else this.state[name] = { waiting: true, timer: setTimeout(() => this.state[name] = { release: start(name, long ? ":long" : "") }, 500) };
+    },
+    up(name) {
+      const before = this.state[name];
+      clearTimeout(this.hint);
+      this.ended[name] = performance.now();
+      clearTimeout(before?.timer);
+      delete this.state[name];
+      before?.release?.();
+      if (!before?.waiting) return;
+      const tap = () => { delete this.state[name]; const release = start(name, ""); if (release) setTimeout(release, 250); };
+      if (mapping[`${name}:double`]) this.state[name] = { tapped: true, timer: setTimeout(tap, 300) }; else tap();
+    },
   };
   showLanguage();
 
@@ -573,8 +728,8 @@
       }
     }, { threshold: .2, rootMargin: "0px 0px -6% 0px" });
     document.querySelectorAll(".values li").forEach((e, i) => e.style.setProperty("--wait", `${i % 3 * 90}ms`));
-    for (const group of document.querySelectorAll(".zones, ol, dl")) group.querySelectorAll("span, li, b").forEach((e, i) => e.style.setProperty("--i", i));
-    document.querySelectorAll(".values li, .zones, .two > div, .shot, dl, ol").forEach(e => watch.observe(e));
+    for (const group of document.querySelectorAll(".zones, ol")) group.querySelectorAll("span, li").forEach((e, i) => e.style.setProperty("--i", i));
+    document.querySelectorAll(".values li, .zones, .two > div, .map, ol").forEach(e => watch.observe(e));
     // a title is clipped until it shows, so its parent is watched instead
     const titles = new IntersectionObserver(entries => {
       for (const { target, isIntersecting } of entries) if (isIntersecting) { titles.unobserve(target); target.querySelector("h2").classList.add("in"); }
@@ -647,16 +802,16 @@
   }
   const ACTIONS = {
     b: () => change(1), plus: () => change(-1), up: () => turn(1), down: () => turn(-1),
+    left: () => say(t("Hold {n} while you ride, and your rider moves left.", "◀")), right: () => say(t("Hold {n} while you ride, and your rider moves right.", "▶")),
     minus() { playing = !playing; play(); say(t(playing ? "The match is playing again." : "The match is paused. Your ride goes on.")); },
   };
-  const NAMES = { left: "◀", right: "▶" };
   // the controller leans towards the button, as under a thumb
   const LEAN = { up: "X(14deg)", y: "X(14deg)", down: "X(-14deg)", b: "X(-14deg)", minus: "X(-20deg)", plus: "X(-20deg)", left: "Y(-14deg)", z: "Y(-14deg)", right: "Y(14deg)", a: "Y(14deg)" };
   function push(b) {
     b.classList.add("on");
     setTimeout(() => b.classList.remove("on"), 160);
     const flat = "perspective(600px) rotateX(0deg)", lean = `perspective(600px) rotate${LEAN[b.dataset.b]}`;
-    if (!still) b.closest(".puck").animate({ transform: [flat.replace("X", lean.includes("Y(") ? "Y" : "X"), lean, flat.replace("X", lean.includes("Y(") ? "Y" : "X")] }, { duration: 320, easing: "ease-out" });
+    if (!still) b.closest("svg").animate({ transform: [flat.replace("X", lean.includes("Y(") ? "Y" : "X"), lean, flat.replace("X", lean.includes("Y(") ? "Y" : "X")] }, { duration: 320, easing: "ease-out" });
   }
   // until the first press, the right controller shifts alone
   const SHOW = ["b", "b", "plus", "b", "plus", "plus"];
@@ -671,9 +826,9 @@
     clearInterval(show);
     push(b);
     const name = b.dataset.b;
-    (ACTIONS[name] ?? (() => say(t("{n} has no action yet. You choose it in the app.", NAMES[name] ?? name.toUpperCase()))))();
+    (ACTIONS[name] ?? (() => say(t("{n} has no action yet. You choose it below.", name.toUpperCase()))))();
   }
-  for (const b of document.querySelectorAll(".b")) {
+  for (const b of document.querySelectorAll(".stage .b")) {
     b.onclick = () => press(b);
     b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!e.repeat || "up down b plus".includes(b.dataset.b)) press(b); } };
   }
