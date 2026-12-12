@@ -8,6 +8,7 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
     let overlay = Overlay()
     let controllers = Controllers()
     let updates = Updates()
+    let presses = Presses()
     let watcher: GameWatcher
     var mapping = Buttons.load()
     var hotKey: HotKey?
@@ -17,16 +18,21 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
     var pageReady = false
 
     lazy var window: NSWindow = {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 740),
+        // smaller on a small screen
+        let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1080, height: 820)
+        let scale = min(1, screen.width / 1080, screen.height / 820)
+        let size = NSSize(width: 1080 * scale, height: 820 * scale)
+        web.pageZoom = scale
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                               styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         window.title = "Click Shift"
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         window.center()
-        window.setFrameAutosaveName("fixed")
+        window.setFrameAutosaveName("large")
         window.contentView = web
-        window.setContentSize(NSSize(width: 820, height: 740))  // fixed: only the position is remembered
+        window.setContentSize(size)  // fixed: only the position is remembered
         return window
     }()
 
@@ -47,7 +53,10 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
         hotKey = HotKey { [weak self] in self?.overlay.toggle() }
         watcher.onValues = { [weak self] in self?.overlay.update($0) }
         watcher.onState = { [weak self] in self?.send(["type": "game", "state": $0]) }
+        presses.action = { [weak self] in self?.mapping[$0] }
+        presses.start = { [weak self] in self?.start($0) }
         controllers.onPress = { [weak self] in self?.pressed($1, on: $0) }
+        controllers.onRelease = { [weak self] in self?.presses.up($1) }
         controllers.onChange = { [weak self] in self?.changed($0, $1) }
         watcher.start()
         controllers.start()
@@ -62,20 +71,31 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
         return false
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        presses.releaseAll()
+    }
+
     // MARK: controllers
 
     func pressed(_ button: String, on side: Side) {
-        let action = mapping[button]
-        Log.write("\(side): \(button) \(action ?? "")")
+        Log.write("\(side): \(button)")
         send(["type": "press", "side": side.rawValue, "button": button])
-        guard let action else { return }
+        presses.down(button)
+    }
+
+    /// Returns how to end an action that lasts as long as the button.
+    func start(_ action: String) -> (() -> Void)? {
+        Log.write("action \(action)")
         if action == "hud_toggle" {
             overlay.toggle()
         } else if !AXIsProcessTrusted() {  // macOS would drop the key without a word
             overlay.showToast(text("need_accessibility"))
-        } else if Keys.run(action), action == "shift_up" || action == "shift_down" {
-            watcher.gearChanged()
+        } else {
+            let release = Keys.start(action)
+            if action == "shift_up" || action == "shift_down" { watcher.gearChanged() }
+            return release
         }
+        return nil
     }
 
     func changed(_ side: Side, _ state: ControllerState) {

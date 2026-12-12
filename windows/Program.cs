@@ -38,6 +38,7 @@ sealed class MainWindow : Window
     readonly Controllers controllers = new();
     readonly GameWatcher watcher = new(new Reader(Settings.Resource("templates.txt")));
     readonly Updates updates = new();
+    readonly Presses presses = new();
     readonly Overlay overlay;
     readonly HashSet<Side> lowBattery = [];
     public bool PageReady { get; private set; }
@@ -45,9 +46,9 @@ sealed class MainWindow : Window
     public MainWindow()
     {
         (Title, ResizeMode, SizeToContent) = ("Click Shift", ResizeMode.CanMinimize, SizeToContent.WidthAndHeight);
-        // smaller on a low screen, with room for the title bar
-        double scale = Math.Min(1, (SystemParameters.WorkArea.Height - 48) / 740);
-        (web.Width, web.Height, web.ZoomFactor, Content) = (820 * scale, 740 * scale, scale, web);
+        // smaller on a small screen, with room for the title bar
+        double scale = Math.Min(1, Math.Min((SystemParameters.WorkArea.Height - 48) / 820, (SystemParameters.WorkArea.Width - 16) / 1080));
+        (web.Width, web.Height, web.ZoomFactor, Content) = (1080 * scale, 820 * scale, scale, web);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         overlay = new Overlay(() => watcher.Window);
         Loaded += async (_, _) => await Start();
@@ -75,7 +76,11 @@ sealed class MainWindow : Window
         watcher.ValuesRead += overlay.Update;
         watcher.StateChanged += state => Send(new { type = "game", state });
         controllers.Changed += OnController;
+        presses.Action = button => Settings.Buttons.GetValueOrDefault(button);
+        presses.Start = StartAction;
         controllers.Pressed += OnPress;
+        controllers.Released += (_, button) => presses.Up(button);
+        Closing += (_, _) => presses.ReleaseAll();
         updates.Available += SendConfig;
         RegisterHotKey();
         _ = watcher.Run();
@@ -111,15 +116,21 @@ sealed class MainWindow : Window
 
     // ---- controllers
 
-    async void OnPress(Side side, string button)
+    void OnPress(Side side, string button)
     {
-        string? action = Settings.Buttons.GetValueOrDefault(button);
-        Log.Write($"{side}: {button} {action}");
+        Log.Write($"{side}: {button}");
         Send(new { type = "press", side = SideName(side), button });
-        if (action == null) return;
-        if (action == "hud_toggle") { overlay.Toggle(); return; }
-        await Keys.Run(action, watcher.Window);
+        presses.Down(button);
+    }
+
+    /// Returns how to end an action that lasts as long as the button.
+    Action? StartAction(string action)
+    {
+        Log.Write($"action {action}");
+        if (action == "hud_toggle") { overlay.Toggle(); return null; }
+        Action? release = Keys.Start(action, watcher.Window);
         if (action is "shift_up" or "shift_down") watcher.GearChanged();
+        return release;
     }
 
     async void OnController(Side side, ControllerState state)

@@ -8,13 +8,13 @@ Use Zwift Click v2 controllers with [MyWhoosh](https://mywhoosh.com) on a Mac, a
 
 - **Shift gears** in MyWhoosh from the controllers.
 - **See your ride data above any app**: power and power zone, heart rate, cadence, speed, distance, time, grade, the elevation ahead and the current gear.
-- **Choose what each button does**: gears, volume, play/pause, tracks, the overlay, or any MyWhoosh key.
+- **Choose what each button does**, with a simple, a double and a long press: gears, moving left and right, volume, play/pause, tracks, the overlay, or any MyWhoosh key.
 
 The app speaks English, French, Spanish, German and Italian. It follows the language of your Mac, and you can change it at the top of the window.
 
 ## Status
 
-Early version (0.x): it works, but expect rough edges and changes. This is a personal project, tested on one MacBook (Apple silicon, macOS 27, 1512 × 982 screen) with MyWhoosh 6.4.0. Reading values while riding, the TV layout and shifting while another app is in front still need real-world testing. Reports are welcome.
+Early version (0.x): it works, but expect rough edges and changes. This is a personal project, tested on one MacBook (Apple silicon, macOS 27, 1512 × 982 screen) with MyWhoosh 6.4.0. Reading values while riding, the TV layout and shifting while another app is in front still need real-world testing. So do the double and long presses and the steering, new in 0.2.0. Reports are welcome.
 
 ## Requirements
 
@@ -80,8 +80,11 @@ Default buttons:
 | --- | --- |
 | `B` | Harder gear |
 | `+` | Easier gear |
+| `◀` / `▶` | Move left / right, while the button is held |
 | `▲` / `▼` | Volume up / down |
 | `−` | Play / pause |
+
+Each button can also have an action for a double press and for a long press (half a second): the settings show one card for each button, with its three actions. Press a button on the controller to see its card light up. A button with a double press waits 0.3 seconds before it runs its simple press, so avoid it on the gears.
 
 Tick **Open MyWhoosh at launch** in the button settings to start both apps with one click. During a ride, a message on screen warns you when a controller is lost or its battery is low.
 
@@ -95,6 +98,7 @@ One native Swift app.
 | `Game.swift` | Takes a picture of the MyWhoosh window every second, even when it is hidden |
 | `Reader.swift` | Reads the values by comparing digits with the HUD font |
 | `Overlay.swift` | Draws the ride data above the other apps |
+| `Presses.swift` | Tells simple, double and long presses apart |
 | `Keys.swift` | Sends the keys |
 | `Settings.swift` | Button choices, language and log |
 | `Updates.swift` | Looks for a new version on GitHub |

@@ -29,6 +29,7 @@ final class Controllers: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
 
     var onChange: ((Side, ControllerState) -> Void)?
     var onPress: ((Side, String) -> Void)?
+    var onRelease: ((Side, String) -> Void)?  // also when the controller is lost
 
     private let controllers = Side.allCases.map(Controller.init)
     private var central: CBCentralManager!
@@ -49,6 +50,7 @@ final class Controllers: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     private func set(_ controller: Controller, _ change: (inout ControllerState) -> Void) {
         let old = controller.state
         change(&controller.state)
+        for button in old.pressed.subtracting(controller.state.pressed).sorted() { onRelease?(controller.side, button) }
         if old != controller.state { onChange?(controller.side, controller.state) }
     }
 
@@ -167,8 +169,8 @@ final class Controllers: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
 
     private func scheduleReset(_ controller: Controller, in delay: TimeInterval) {
         controller.timer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
-            // not while its buttons are in use
-            if controller.lastPress.timeIntervalSinceNow > -1.5 {
+            // not while its buttons are in use, but soon enough for a button held since a long time
+            if controller.lastPress.timeIntervalSinceNow > (controller.state.pressed.isEmpty ? -1.5 : -6) {
                 self?.scheduleReset(controller, in: 1)
             } else {
                 self?.reset(controller)

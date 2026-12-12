@@ -35,16 +35,18 @@ func text(_ key: String, _ number: Int? = nil) -> String {
 
 /// What a button can do, in the order of the menus. The names are in strings.json.
 /// A choice can also be "key:x": the key x in MyWhoosh.
-let actions = ["shift_up", "shift_down", "volume_up", "volume_down", "mute", "play_pause", "next_track", "previous_track", "hud_toggle"]
+let actions = ["shift_up", "shift_down", "steer_left", "steer_right", "volume_up", "volume_down", "mute", "play_pause", "next_track", "previous_track", "hud_toggle"]
 
 enum Buttons {
-    static let defaults = ["b": "shift_up", "plus": "shift_down", "up": "volume_up", "down": "volume_down", "minus": "play_pause"]
+    /// "b" is a simple press on B, "b:double" a double press and "b:long" a long one.
+    static let defaults = ["b": "shift_up", "plus": "shift_down", "left": "steer_left", "right": "steer_right",
+                           "up": "volume_up", "down": "volume_down", "minus": "play_pause"]
     static let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Click Shift/buttons.json")
 
     /// Keep only known buttons and actions.
     static func valid(_ mapping: [String: String]) -> [String: String] {
-        let names = Set(Side.allCases.flatMap { $0.buttons.values })
+        let names = Set(Side.allCases.flatMap { $0.buttons.values }.flatMap { [$0, "\($0):double", "\($0):long"] })
         return mapping.filter { name, action in
             names.contains(name) && (actions.contains(action)
                 || action.range(of: "^key:([a-z0-9]|up|down|left|right|space)$", options: .regularExpression) != nil)

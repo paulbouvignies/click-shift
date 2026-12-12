@@ -4,17 +4,16 @@
 <meta charset="utf-8">
 <title>Click Shift</title>
 <style>
-  :root { color-scheme: light dark; --bg:#e9ecef; --text:#1c2129; --dim:#5d6673; --key:#fff; --line:#cfd5db; --ok:#1c9a50; --wait:#b97700; --bad:#d23b3b; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#262a31; --text:#f1f3f5; --dim:#a3acb8; --key:#3a404a; --line:#434a55; --ok:#4fd07f; --wait:#f5b83d; --bad:#ff7b7b; } }
+  :root { color-scheme: light dark; --bg:#e9ecef; --text:#1c2129; --dim:#5d6673; --key:#fff; --card:#f6f7f9; --line:#cfd5db; --ok:#1c9a50; --wait:#b97700; --bad:#d23b3b; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#262a31; --text:#f1f3f5; --dim:#a3acb8; --key:#3a404a; --card:#2f343d; --line:#434a55; --ok:#4fd07f; --wait:#f5b83d; --bad:#ff7b7b; } }
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--text); font:14px/1.4 -apple-system, sans-serif; height:100vh; display:flex; flex-direction:column; user-select:none; -webkit-user-select:none; cursor:default; }
-  main { flex:1; display:grid; grid-template-columns:1fr 1fr; align-items:center; padding:52px 36px 16px; min-height:0; }
-  section { display:flex; flex-direction:column; align-items:center; min-height:0; }
-  svg.puck { width:min(250px, 38vw, 37vh); height:auto; filter:drop-shadow(0 10px 14px rgb(0 0 0 / .35)); transition:opacity .3s; }
+  main { flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:92px 32px 18px; min-height:0; }
+  section { position:relative; flex:1; display:grid; grid-template-columns:minmax(0, 1fr) 250px minmax(0, 1fr); gap:40px; align-items:center; }
+  svg.puck { width:250px; height:auto; filter:drop-shadow(0 10px 14px rgb(0 0 0 / .35)); transition:opacity .3s; }
   section:not([data-s="connected"]) svg.puck { opacity:.5; }
-  #left-note { grid-column:1 / -1; justify-self:center; max-width:670px; margin-top:14px; font-size:13px; line-height:1.45; text-align:center; text-wrap:balance; color:var(--dim); }
-  .state { margin-top:10px; font-weight:600; }
-  .state b { font-weight:600; }
+  .state { margin-top:8px; text-align:center; font-weight:600; text-wrap:balance; }
+  .state b { display:block; }
   .state span { font-weight:400; color:var(--dim); }
   .led { fill:#4a4f57; }
   [data-s="connected"] .led { fill:#19e3e6; }
@@ -37,12 +36,33 @@
   .b .glow { opacity:0; transition:opacity .25s; }
   .b.on .glow { opacity:1; transition:none; }
 
-  ul { list-style:none; margin-top:16px; display:grid; gap:8px; width:min(270px, 100%); }
-  li { display:flex; align-items:center; gap:9px; padding:2px; border-radius:8px; }
-  li.on { background:#19c7ca; }
+  /* one controller at a time, with a card for each button */
+  #sides { position:fixed; top:36px; left:50%; translate:-50%; display:flex; gap:2px; padding:3px; border-radius:10px; background:var(--line); }
+  body:not(.settings) #sides { display:none; }
+  #sides button { display:flex; align-items:center; gap:7px; border:0; border-radius:7px; padding:5px 18px; background:transparent; }
+  #sides button[aria-pressed="true"] { background:var(--key); font-weight:600; }
+  .cards { display:grid; gap:20px; position:relative; z-index:1; }
+  .card { padding:14px 16px 14px 18px; border-radius:14px; background:var(--card); box-shadow:0 0 0 1px var(--line); transition:box-shadow .2s; }
+  .card:hover, .card:focus-within { box-shadow:0 0 0 2px #19b3b6; }
+  .card.on { box-shadow:0 0 0 4px #19c7ca; transition:none; }
+  .card h2 { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:650; margin-bottom:9px; }
+  .card h2 b { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:#2c2f34; color:#fff; font-size:13px; font-weight:800; box-shadow:0 0 0 1px rgb(255 255 255 / .18); }
+  .card div { display:grid; grid-template-columns:60px 32px minmax(0, 1fr); align-items:center; height:35px; }
+  .card label { font-size:13px; color:var(--dim); }
+  .card i { width:24px; height:24px; border-radius:6px; display:grid; place-items:center; background:var(--line); color:var(--text); }
+  .card i.game { background:#ffd23f; color:#1f2430; } .card i.hud { background:#19c7ca; color:#10262a; }
+  .card i svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  .card .none i { visibility:hidden; }
+  .card select { width:100%; height:28px; padding-left:8px; text-overflow:ellipsis; }
+  .card .none select { color:var(--dim); background:transparent; }
+  svg.lines { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; overflow:visible; }
+  .lines path { fill:none; stroke:#8b93a3; stroke-width:1.5; transition:stroke .2s; } .lines circle { fill:#fff; stroke:#8b93a3; stroke-width:1.5; }
+  .lines .chosen path, .lines .chosen circle { stroke:#19b3b6; stroke-width:2.5; }
+  .b.chosen .glow { opacity:1; }
+  #note { min-height:37px; max-width:690px; margin:10px auto 0; font-size:13px; line-height:1.4; text-align:center; color:var(--dim); text-wrap:balance; }
+  #note.wait { color:var(--wait); }
   select, button { font:inherit; color:var(--text); background:var(--key); border:1px solid var(--line); border-radius:6px; }
   select { flex:1; min-width:0; height:25px; padding:0 6px; }
-  select.none { color:var(--dim); }
   button { padding:3px 10px; }
   footer label { margin-left:auto; display:flex; align-items:center; gap:5px; white-space:nowrap; }
   footer button { white-space:nowrap; }
@@ -62,12 +82,11 @@
   dialog p { color:var(--dim); margin:6px 0 14px; }
   dialog p.bad { color:var(--bad); }
   dialog button { margin:0; }
-  li b { width:25px; height:25px; border-radius:6px; display:grid; place-items:center; background:var(--key); border:1px solid var(--line); color:var(--text); font-size:13px; }
   [hidden] { display:none !important; }
   #welcome { position:fixed; inset:0; z-index:1; overflow:auto; background:linear-gradient(#ffdc5a, #ffb02e); color:#262c3a; color-scheme:light;
              display:flex; flex-direction:column; align-items:center; justify-content:safe center; padding:44px 36px 44px; }
   #welcome .pair { display:flex; gap:26px; }
-  #welcome svg.puck { width:min(170px, 25vh); opacity:1; }
+  #welcome svg.puck { width:min(200px, 25vh); opacity:1; }
   #welcome h1 { font-size:27px; font-weight:750; margin:22px 0 26px; text-align:center; }
   #welcome ol { list-style:none; width:min(520px, 100%); display:grid; gap:20px; }
   #welcome li { display:grid; grid-template-columns:30px 1fr; gap:14px; align-items:start; padding:0; }
@@ -108,10 +127,11 @@
 <main>
   <section id="left" data-side="left" data-s="scanning"></section>
   <section id="right" data-side="right" data-s="scanning"></section>
-  <p id="left-note" data-t="left_note"></p>
+  <p id="note"></p>
 </main>
 <footer><strong>MyWhoosh</strong><span id="game">…</span><label><input type="checkbox" id="auto"><span data-t="auto"></span></label><button id="reset" data-t="reset"></button></footer>
 <button id="back"><svg width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M6.5 1.5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="back"></span></button>
+<div id="sides" role="group"><button data-side="left" data-s="scanning"><svg width="8" height="8" aria-hidden="true"><circle class="led" cx="4" cy="4" r="4"/></svg><span data-t="left"></span></button><button data-side="right" data-s="scanning"><svg width="8" height="8" aria-hidden="true"><circle class="led" cx="4" cy="4" r="4"/></svg><span data-t="right"></span></button></div>
 <select id="language"></select>
 <dialog id="ask"><strong data-t="ask"></strong><p></p><button data-t="cancel"></button></dialog>
 
@@ -135,7 +155,15 @@
   const GAME_STYLE = { reading: "ok", waiting: "wait", small: "wait", permission: "bad", error: "bad" };
   const pucks = {};
   let game = "closed";
-  const ORDER = { left: ["up", "down", "left", "right", "minus"], right: ["y", "z", "a", "b", "plus"] };
+  const ORDER = { left: ["up", "left", "down", "right", "minus"], right: ["y", "z", "b", "a", "plus"] };  // three cards on the left, two on the right
+  const KINDS = [["", "kind_simple"], [":double", "kind_double"], [":long", "kind_long"]];  // a simple press on A is "a", a double one "a:double"
+  const COLORS = { y: "#2595b4", z: "#e0561d", a: "#37a552", b: "#c92d8c" };
+  const ICONS = {
+    shift_up: "M5 13l7-7 7 7M5 20l7-7 7 7", shift_down: "M5 4l7 7 7-7M5 11l7 7 7-7", steer_left: "M20 12H4M11 5l-7 7 7 7", steer_right: "M4 12h16M13 5l7 7-7 7",
+    volume_up: "M3 9v6h4l5 4V5L7 9zM19 9v6M16 12h6", volume_down: "M3 9v6h4l5 4V5L7 9zM16 12h6", mute: "M3 9v6h4l5 4V5L7 9zM16 9l6 6M22 9l-6 6",
+    play_pause: "M4 5v14l9-7zM17 5v14M21 5v14", next_track: "M5 5v14l11-7zM20 5v14", previous_track: "M19 5v14L8 12zM4 5v14",
+    hud_toggle: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 10v4M10 12h4", key: "M5 4h14v16H5zM9 15h6",
+  };
   const KEY_NAMES = { up: "↑", down: "↓", left: "←", right: "→" };
   let config = { mapping: {}, defaults: {}, actions: [], texts: {}, languages: [] };
   const t = (key, values = {}) => (config.texts[key] ?? "").replace(/\{(\w+)\}/g, (_, name) => values[name]);
@@ -158,15 +186,73 @@
     const drawing = `<svg class="puck" viewBox="-6 -4 252 282" aria-hidden="true">
       <use href="#body"/><rect class="led" x="109" y="28" width="22" height="6" rx="3"/>${BUTTONS[side]}</svg>`;
     document.querySelector(`#welcome [data-side="${side}"]`).innerHTML = drawing;
-    document.getElementById(side).innerHTML = `${drawing}
-      <p class="state"><b data-t="${side}"></b> <span></span></p><ul></ul>`;
+    const cards = names => `<div class="cards">${names.map(name => `<div class="card" data-b="${name}"><h2><b style="background:${COLORS[name] ?? ""}">${KEYS[name]}</b><span></span></h2>${
+      KINDS.map(([kind, text]) => `<div><label for="on-${name}${kind}" data-t="${text}"></label><i></i><select id="on-${name}${kind}" data-slot="${name}${kind}"></select></div>`).join("")}</div>`).join("")}</div>`;
+    document.getElementById(side).innerHTML = `${cards(ORDER[side].slice(0, 3))}<div class="middle">${drawing}<p class="state"><b data-t="${side}"></b><span></span></p></div>${cards(ORDER[side].slice(3))}<svg class="lines" aria-hidden="true"></svg>`;
   }
 
-  for (const side of ["left", "right"]) {
-    document.querySelector(`#${side} ul`).innerHTML = ORDER[side].map(name =>
-      `<li data-b="${name}"><b>${KEYS[name]}</b><select></select></li>`).join("");
+  const GROUPS = { MyWhoosh: ["shift_up", "shift_down", "steer_left", "steer_right"], group_media: ["volume_up", "volume_down", "mute", "play_pause", "next_track", "previous_track"], "Click Shift": ["hud_toggle"] };
+  let shown = "right";  // the controller on screen: the one that shifts
+
+  function nameOf(action) {
+    if (!action.startsWith("key:")) return t(action);
+    const key = action.slice(4);
+    return t("key", { key: key === "space" ? t("space") : KEY_NAMES[key] || key.toUpperCase() });
   }
-  const selectOf = name => document.querySelector(`li[data-b="${name}"] select`);
+  function showCards() {
+    for (const card of document.querySelectorAll(".card")) {
+      const name = card.dataset.b, title = t("button_name", { key: KEYS[name] });
+      card.querySelector("h2 span").textContent = title;
+      for (const [kind, text] of KINDS) {
+        const select = document.getElementById("on-" + name + kind), action = config.mapping[name + kind] || "", icon = select.previousElementSibling;
+        select.replaceChildren(new Option(t("none"), ""), ...Object.entries(GROUPS).map(([label, ids]) => {
+          const group = document.createElement("optgroup");
+          group.label = label.startsWith("group_") ? t(label) : label;
+          group.append(...ids.filter(id => config.actions.includes(id)).map(id => new Option(t(id), id)));
+          if (label === "MyWhoosh") {
+            if (action.startsWith("key:")) group.append(new Option(nameOf(action), action));
+            group.append(new Option(t("other_key"), "ask"));
+          }
+          return group;
+        }));
+        select.value = action;
+        select.setAttribute("aria-label", `${title}, ${t(text)}`);
+        select.parentElement.classList.toggle("none", !action);
+        icon.className = action.startsWith("key:") || GROUPS.MyWhoosh.includes(action) ? "game" : action === "hud_toggle" ? "hud" : "";
+        icon.innerHTML = action ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[action] ?? ICONS.key}"/></svg>` : "";
+      }
+    }
+    // the most useful thing to know about this controller
+    const has = (kind, start = "") => ORDER[shown].some(name => config.mapping[name + kind] && config.mapping[name]?.startsWith(start));
+    const slow = has(":double", "shift_"), note = document.getElementById("note");
+    note.className = slow ? "wait" : "";
+    note.textContent = t(slow ? "note_gears" : shown === "left" ? "left_note" : has(":double") ? "note_double" : has(":long") ? "note_long" : "note_choose");
+  }
+  function showSide(side) {
+    const changed = side !== shown;
+    shown = side;
+    for (const id of ["left", "right"]) document.getElementById(id).hidden = id !== side;
+    document.querySelectorAll("#sides button").forEach(e => e.setAttribute("aria-pressed", e.dataset.side === side));
+    showCards(); drawLines();
+    if (changed) move([document.querySelector(`#${side} svg.puck`)], { rotate: [side === "left" ? "-70deg" : "70deg", "0deg"] }, { duration: 420 });
+  }
+  /// Lines from each card to its button on the drawing.
+  function drawLines() {
+    const section = document.getElementById(shown), box = section.getBoundingClientRect(), puck = section.querySelector("svg.puck");
+    if (!box.width) return;
+    // from the drawing (viewBox="-6 -4 252 282") to the section, without the rotation that can be running
+    const middle = section.querySelector(".middle").getBoundingClientRect(), scale = puck.clientWidth / 252;
+    const at = (x, y) => [middle.left - box.left + (x + 6) * scale, middle.top - box.top + (y + 4) * scale];
+    const ENDS = [[120, 58], [56, 118], [106, 184], [184, 118], [138, 230]];  // beside the letters
+    section.querySelector(".lines").innerHTML = ORDER[shown].map((name, i) => {
+      const card = section.querySelector(`.card[data-b="${name}"]`).getBoundingClientRect(), [x, y] = at(...ENDS[i]);
+      const from = (i < 3 ? card.right : card.left) - box.left, level = card.top - box.top + 28, elbow = i === 0 ? x : from + (i < 3 ? 28 : -28);
+      return `<g data-b="${name}"><path d="M${from} ${level}H${elbow}L${x} ${y}"/><circle cx="${x}" cy="${y}" r="3.5"/></g>`;
+    }).join("");
+  }
+  function point(name) {  // shows which button a card is about
+    document.querySelectorAll("main svg [data-b]").forEach(e => e.classList.toggle("chosen", e.dataset.b === name));
+  }
 
   function showConfig() {
     document.documentElement.lang = config.language;
@@ -179,18 +265,7 @@
     language.replaceChildren(...config.languages.map(([id, name]) => new Option(name, id)));
     language.value = config.language;
     language.setAttribute("aria-label", t("language"));
-    for (const name of Object.keys(KEYS)) {
-      const select = selectOf(name), action = config.mapping[name] || "";
-      select.replaceChildren(new Option(t("none"), ""), ...config.actions.map(id => new Option(t(id), id)));
-      if (action.startsWith("key:")) {
-        const key = action.slice(4);
-        select.add(new Option(t("key", { key: key === "space" ? t("space") : KEY_NAMES[key] || key.toUpperCase() }), action));
-      }
-      select.add(new Option(t("other_key"), "ask"));
-      select.value = action;
-      select.setAttribute("aria-label", t("action_of", { key: KEYS[name] }));
-      select.classList.toggle("none", !action);
-    }
+    showSide(shown);
     const sorted = o => JSON.stringify(Object.entries(o).sort());
     document.getElementById("reset").disabled = sorted(config.mapping) === sorted(config.defaults);
   }
@@ -224,16 +299,22 @@
     assign(asking, "key:" + key);
     ask.close();
   };
-  document.querySelectorAll("li select").forEach(select => select.onchange = () => {
-    const name = select.closest("li").dataset.b;
-    if (select.value === "ask") askKey(name); else assign(name, select.value);
+  for (const card of document.querySelectorAll(".card")) {
+    card.onmouseenter = () => point(card.dataset.b);
+    card.onmouseleave = () => point();
+    card.addEventListener("focusin", () => point(card.dataset.b));
+    card.addEventListener("focusout", () => point());
+    card.querySelectorAll("select").forEach(select => select.onchange = () => {
+      if (select.value === "ask") askKey(select.dataset.slot); else assign(select.dataset.slot, select.value);
+    });
+  }
+  document.querySelectorAll("main svg .b").forEach(e => {
+    e.onclick = () => document.getElementById("on-" + e.dataset.b).focus();
+    e.onmouseenter = () => point(e.dataset.b);
+    e.onmouseleave = () => point();
   });
-  // a click on the drawing opens the menu of that button
-  document.querySelectorAll("main svg .b").forEach(e => e.onclick = () => {
-    const select = selectOf(e.dataset.b);
-    select.focus();
-    try { select.showPicker(); } catch { /* the focus shows which menu to open */ }
-  });
+  document.querySelectorAll("#sides button").forEach(e => e.onclick = () => showSide(e.dataset.side));
+  addEventListener("resize", drawLines);
   document.getElementById("reset").onclick = () => save(config.defaults);
 
   // Motion: only when something happens, and none with the "reduce motion" setting of the Mac.
@@ -307,6 +388,7 @@
     document.body.classList.toggle("settings", !welcome);
     document.getElementById("welcome").hidden = !welcome;
     document.querySelector("main").inert = document.querySelector("footer").inert = welcome;
+    drawLines();
   }
   document.getElementById("setup").onclick = () => showView(false);
   document.getElementById("version").onclick = () => send({ type: "releases" });
@@ -324,6 +406,7 @@
 
   function flash(side, name) {
     light(side, name, true);
+    if (document.body.classList.contains("settings") && !ask.open && side !== shown) showSide(side);  // a press shows its controller
     lean(side, name);
     setTimeout(() => { if (!pucks[side]?.pressed.includes(name)) light(side, name, false); }, 180);
   }

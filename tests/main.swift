@@ -121,11 +121,63 @@ expect(Side(manufacturerData: Data([0x4C, 0x00, 0x0B])), nil, "other device")
 
 let file = FileManager.default.temporaryDirectory.appendingPathComponent("click-shift-\(getpid())/buttons.json")
 expect(Buttons.load(from: file), Buttons.defaults, "first launch")
-try Buttons.save(["a": "key:m", "b": "shift_up", "x": "mute", "y": "rm -rf", "z": "key:mm"], to: file)
-expect(Buttons.load(from: file), ["a": "key:m", "b": "shift_up"], "unknown choices dropped")
+try Buttons.save(["a": "key:m", "a:long": "steer_left", "b:double": "mute", "b:triple": "mute", "b": "shift_up", "x": "mute", "y": "rm -rf", "z": "key:mm"], to: file)
+expect(Buttons.load(from: file), ["a": "key:m", "a:long": "steer_left", "b:double": "mute", "b": "shift_up"], "unknown choices dropped")
 try Data("{oops".utf8).write(to: file)
 expect(Buttons.load(from: file), Buttons.defaults, "damaged file")
 try FileManager.default.removeItem(at: file.deletingLastPathComponent())
+
+// MARK: presses, with a clock moved by hand. "steer" lasts as long as the button.
+
+/// Steps: "+" button down, "-" button up, a number waits. Returns the actions, with the time of each one in ms.
+func play(_ steps: String, _ mapping: [String: String], close: Bool = false) -> String {
+    var now = 0, done: [String] = [], timers: [(id: Int, at: Int, work: () -> Void)] = [], last = 0
+    let presses = Presses()
+    presses.action = { mapping[$0] }
+    presses.start = { action in
+        done.append("\(now) \(action)")
+        return action == "steer" ? { done.append("\(now) end") } : nil
+    }
+    presses.later = { delay, work in
+        last += 1
+        let id = last
+        timers.append((id, now + Int((delay * 1000).rounded()), work))
+        return { timers.removeAll { $0.id == id } }
+    }
+    for step in steps.split(separator: " ") {
+        if step == "+" { presses.down("b") } else if step == "-" { presses.up("b") } else {
+            let end = now + Int(step)!
+            while let next = timers.filter({ $0.at <= end }).min(by: { $0.at < $1.at }) {
+                timers.removeAll { $0.id == next.id }
+                now = next.at
+                next.work()
+            }
+            now = end
+        }
+    }
+    if close { presses.releaseAll() }
+    return done.joined(separator: ", ")
+}
+let simple = ["b": "one"], double = ["b": "one", "b:double": "two"], long = ["b": "one", "b:long": "hold"]
+let three = ["b": "one", "b:double": "two", "b:long": "hold"]
+expect(play("+ 100 - 1000", simple), "0 one", "simple press: at once")
+expect(play("+ 100 - 100 + 100 - 1000", simple), "0 one, 200 one", "two simple presses")
+expect(play("+ 100 - 1000", double), "400 one", "a double press is possible: wait for it")
+expect(play("+ 100 - 100 + 100 - 1000", double), "200 two", "double press")
+expect(play("+ 100 - 100 + 100 - 100 + 100 - 1000", double), "200 two, 800 one", "third press")
+expect(play("+ 100 - 400 + 100 - 1000", double), "400 one, 900 one", "too slow for a double press")
+expect(play("+ 100 - 1000", long), "100 one", "a long press is possible: wait for the release")
+expect(play("+ 900 - 1000", long), "500 hold", "long press")
+expect(play("+ 900 - 1000", three), "500 hold", "long press, not a double one")
+expect(play("+ 100 - 100 + 900 - 1000", three), "200 two", "double press, held")
+expect(play("+ 100 - 1000", ["b:long": "hold"]), "", "nothing for a simple press")
+expect(play("+ 800 - 1000", ["b": "steer"]), "0 steer, 800 end", "steer while held")
+expect(play("+ 800 - 1000", ["b": "one", "b:long": "steer"]), "500 steer, 800 end", "steer with a long press")
+expect(play("+ 900 - 1000", ["b": "steer", "b:double": "two"]), "500 steer, 900 end", "steer, with a double press")
+expect(play("+ 100 - 1000", ["b": "steer", "b:long": "hold"]), "100 steer, 350 end", "short steer")
+expect(play("+ 100 + 100 -", ["b": "steer"]), "0 steer, 100 end, 100 steer, 200 end", "release lost")
+expect(play("+ 100", ["b": "steer"], close: true), "0 steer, 100 end", "app closed")
+expect(play("- 100", three), "", "release alone")
 
 // MARK: overlay
 

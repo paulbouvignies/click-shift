@@ -8,6 +8,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Protocol.cs;../Reader.cs" />
+    <Compile Include="../Presses.cs;../Protocol.cs;../Reader.cs" />
   </ItemGroup>
 </Project>

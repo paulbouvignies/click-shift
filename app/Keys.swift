@@ -13,23 +13,25 @@ enum Keys {
     private static let usDigits = ["0": kVK_ANSI_0, "1": kVK_ANSI_1, "2": kVK_ANSI_2, "3": kVK_ANSI_3, "4": kVK_ANSI_4,
                                    "5": kVK_ANSI_5, "6": kVK_ANSI_6, "7": kVK_ANSI_7, "8": kVK_ANSI_8, "9": kVK_ANSI_9]
 
-    /// Run an action of click_shift.py. Returns false for an unknown one.
-    @discardableResult
-    static func run(_ action: String) -> Bool {
+    private static let steering = ["steer_left": "a", "steer_right": "d"]  // MyWhoosh moves the rider while the key is down
+
+    /// Start an action. Returns how to release its key, for an action that lasts as long as the button.
+    static func start(_ action: String) -> (() -> Void)? {
         if let key = media[action] {
             pressMedia(key)
+        } else if let key = steering[action] {
+            return keyCode(for: key).flatMap(holdInGame)
         } else if let key = game[action] ?? (action.hasPrefix("key:") ? String(action.dropFirst(4)) : nil) {
-            guard let code = keyCode(for: key) else { return false }
-            pressInGame(code)
-        } else {
-            return false
+            guard let release = keyCode(for: key).flatMap(holdInGame) else { return nil }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03, execute: release)
         }
-        return true
+        return nil
     }
 
-    /// Straight to MyWhoosh when another app is in front, so that shifting can still work.
-    private static func pressInGame(_ code: CGKeyCode) {
-        guard let app = Game.app else { return }
+    /// Press a key and return how to release it. The key goes straight to MyWhoosh when another app is in front,
+    /// so that shifting can still work.
+    private static func holdInGame(_ code: CGKeyCode) -> (() -> Void)? {
+        guard let app = Game.app else { return nil }
         let inFront = Game.isInFront
         func send(down: Bool) {
             guard let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down) else { return }
@@ -37,7 +39,7 @@ enum Keys {
             if inFront { event.post(tap: .cghidEventTap) } else { event.postToPid(app.processIdentifier) }
         }
         send(down: true)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { send(down: false) }
+        return { send(down: false) }
     }
 
     private static func pressMedia(_ key: Int) {

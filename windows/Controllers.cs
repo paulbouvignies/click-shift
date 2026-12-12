@@ -24,6 +24,7 @@ sealed class Controllers
 
     public event Action<Side, ControllerState>? Changed;
     public event Action<Side, string>? Pressed;
+    public event Action<Side, string>? Released;  // also when the controller is lost
 
     readonly Dictionary<Side, ControllerState> states = new() { [Side.Left] = new(), [Side.Right] = new() };
     readonly ConcurrentDictionary<Side, TaskCompletionSource<BluetoothLEAdvertisementReceivedEventArgs>> wanted = new();
@@ -54,6 +55,7 @@ sealed class Controllers
         ControllerState old = states[side], now = change(old);
         if (old.Status == now.Status && old.Battery == now.Battery && old.Pressed.SetEquals(now.Pressed)) return;
         states[side] = now;
+        foreach (string button in old.Pressed.Except(now.Pressed).Order().ToList()) Released?.Invoke(side, button);
         Changed?.Invoke(side, now);
     }
 
@@ -169,8 +171,9 @@ sealed class Controllers
                     if (locked) await Task.Delay(500);  // nothing to do for this one
                     continue;
                 }
-                // not while its buttons are in use
-                if (!locked && (now - start < LeftResetInterval || now - lastPress < TimeSpan.FromSeconds(1.5))) continue;
+                // not while its buttons are in use, but soon enough for a button held since a long time
+                double quiet = states[side].Pressed.Count == 0 ? 1.5 : 6;
+                if (!locked && (now - start < LeftResetInterval || now - lastPress < TimeSpan.FromSeconds(quiet))) continue;
                 Log.Write($"{side}: restart");
                 Set(side, s => s with { Status = "resetting" });
                 await Write(input, Protocol.Reset);

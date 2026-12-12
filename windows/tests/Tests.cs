@@ -60,5 +60,66 @@ Expect(Protocol.SideOf([0x0A, 1]), Side.Right, "right controller");
 Expect(Protocol.SideOf([0x0B]), Side.Left, "left controller");
 Expect(Protocol.SideOf([]), null, "no data");
 
+// presses, with a clock moved by hand: the same cases as tests/main.swift
+string Play(string steps, params string[] mapping)
+{
+    int now = 0;
+    var done = new List<string>();
+    var timers = new List<(int At, Action Work)>();
+    var actions = mapping.Select(m => m.Split('=')).ToDictionary(m => m[0], m => m[1]);
+    var presses = new Presses
+    {
+        Action = button => actions.GetValueOrDefault(button),
+        Start = action =>
+        {
+            done.Add($"{now} {action}");
+            return action == "steer" ? () => done.Add($"{now} end") : null;
+        },
+        Later = (delay, work) =>
+        {
+            var timer = (now + (int)Math.Round(delay * 1000), work);
+            timers.Add(timer);
+            return () => timers.Remove(timer);
+        },
+    };
+    foreach (string step in steps.Split(' '))
+    {
+        if (step == "+") presses.Down("b");
+        else if (step == "-") presses.Up("b");
+        else if (step == "close") presses.ReleaseAll();
+        else
+        {
+            int end = now + int.Parse(step);
+            while (timers.Where(t => t.At <= end).OrderBy(t => t.At).FirstOrDefault() is { Work: not null } next)
+            {
+                timers.Remove(next);
+                now = next.At;
+                next.Work();
+            }
+            now = end;
+        }
+    }
+    return string.Join(", ", done);
+}
+string[] twice = ["b=one", "b:double=two"], hold = ["b=one", "b:long=hold"], three = ["b=one", "b:double=two", "b:long=hold"];
+Expect(Play("+ 100 - 1000", "b=one"), "0 one", "simple press: at once");
+Expect(Play("+ 100 - 100 + 100 - 1000", "b=one"), "0 one, 200 one", "two simple presses");
+Expect(Play("+ 100 - 1000", twice), "400 one", "a double press is possible: wait for it");
+Expect(Play("+ 100 - 100 + 100 - 1000", twice), "200 two", "double press");
+Expect(Play("+ 100 - 100 + 100 - 100 + 100 - 1000", twice), "200 two, 800 one", "third press");
+Expect(Play("+ 100 - 400 + 100 - 1000", twice), "400 one, 900 one", "too slow for a double press");
+Expect(Play("+ 100 - 1000", hold), "100 one", "a long press is possible: wait for the release");
+Expect(Play("+ 900 - 1000", hold), "500 hold", "long press");
+Expect(Play("+ 900 - 1000", three), "500 hold", "long press, not a double one");
+Expect(Play("+ 100 - 100 + 900 - 1000", three), "200 two", "double press, held");
+Expect(Play("+ 100 - 1000", "b:long=hold"), "", "nothing for a simple press");
+Expect(Play("+ 800 - 1000", "b=steer"), "0 steer, 800 end", "steer while held");
+Expect(Play("+ 800 - 1000", "b=one", "b:long=steer"), "500 steer, 800 end", "steer with a long press");
+Expect(Play("+ 900 - 1000", "b=steer", "b:double=two"), "500 steer, 900 end", "steer, with a double press");
+Expect(Play("+ 100 - 1000", "b=steer", "b:long=hold"), "100 steer, 350 end", "short steer");
+Expect(Play("+ 100 + 100 -", "b=steer"), "0 steer, 100 end, 100 steer, 200 end", "release lost");
+Expect(Play("+ 100 close", "b=steer"), "0 steer, 100 end", "app closed");
+Expect(Play("- 100", three), "", "release alone");
+
 Console.WriteLine(failures == 0 ? $"OK, {checks} checks" : $"{failures} of {checks} checks failed");
 return failures == 0 ? 0 : 1;

@@ -14,9 +14,10 @@ static class Settings
 
     /// What a button can do, in the order of the menus. A choice can also be "key:x".
     public static readonly string[] Actions =
-        ["shift_up", "shift_down", "volume_up", "volume_down", "mute", "play_pause", "next_track", "previous_track", "hud_toggle"];
+        ["shift_up", "shift_down", "steer_left", "steer_right", "volume_up", "volume_down", "mute", "play_pause", "next_track", "previous_track", "hud_toggle"];
+    /// "b" is a simple press on B, "b:double" a double press and "b:long" a long one.
     public static readonly Dictionary<string, string> Defaults = new()
-        { ["b"] = "shift_up", ["plus"] = "shift_down", ["up"] = "volume_up", ["down"] = "volume_down", ["minus"] = "play_pause" };
+        { ["b"] = "shift_up", ["plus"] = "shift_down", ["left"] = "steer_left", ["right"] = "steer_right", ["up"] = "volume_up", ["down"] = "volume_down", ["minus"] = "play_pause" };
 
     sealed class Saved
     {
@@ -51,7 +52,8 @@ static class Settings
 
     public static void SetButtons(Dictionary<string, string> mapping)
     {
-        var names = Protocol.ButtonsOf(Side.Left).Values.Concat(Protocol.ButtonsOf(Side.Right).Values).ToHashSet();
+        var names = Protocol.ButtonsOf(Side.Left).Values.Concat(Protocol.ButtonsOf(Side.Right).Values)
+            .SelectMany(b => new[] { b, $"{b}:double", $"{b}:long" }).ToHashSet();
         saved.Buttons = mapping.Where(m => names.Contains(m.Key)
             && (Actions.Contains(m.Value) || Regex.IsMatch(m.Value, @"^key:([a-z0-9]|up|down|left|right|space)\z"))).ToDictionary();
         Save();
