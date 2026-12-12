@@ -53,8 +53,12 @@ final class GameWatcher {
     private static let shiftDelay = 0.25  // MyWhoosh needs a moment to show the new gear
     private static let hold = 4.0  // keep the last good value this long when a reading fails
 
-    /// closed, waiting, reading, permission or error: shown in the window.
+    /// Under this width in pixels, the small digits are not always readable.
+    private static let minWidth = 1280
+
+    /// closed, waiting, reading, small (reading, but the window is too small), permission or error: shown in the window.
     private(set) var state = "closed" { didSet { if state != oldValue { Log.write("game \(state)"); onState?(state) } } }
+    var isRiding: Bool { state == "reading" || state == "small" }
     var onState: ((String) -> Void)?
     var onValues: ((RideValues) -> Void)?
 
@@ -91,7 +95,7 @@ final class GameWatcher {
                 case .refused: return ("error", nil)
                 case .image(let image):
                     let values = reader.read(image)
-                    return values.isRide ? ("reading", values) : ("waiting", nil)
+                    return values.isRide ? (image.width < Self.minWidth ? "small" : "reading", values) : ("waiting", nil)
                 }
             }
             DispatchQueue.main.async {

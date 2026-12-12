@@ -86,7 +86,7 @@ final class Delegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKS
         if state.status == "disconnected" {
             // warn during a ride only, and not for a short cut
             DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
-                guard let self, self.watcher.state == "reading",
+                guard let self, self.watcher.isRiding,
                       ["disconnected", "scanning"].contains(self.controllers.state(of: side).status) else { return }
                 self.overlay.showToast(text("lost_\(side)"))
             }

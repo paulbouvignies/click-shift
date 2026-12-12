@@ -4,6 +4,9 @@ Version numbers are MAJOR.MINOR.PATCH: breaking changes, new features, bug fixes
 
 ## Unreleased
 
+- The overlay fits small screens, where the first bar was cut off, and grows on large 16:10 screens
+- A message when the MyWhoosh window is too small to read every number
+
 ## 0.1.0 (2026-12-12)
 
 First public version.

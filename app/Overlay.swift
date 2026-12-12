@@ -321,12 +321,21 @@ final class Overlay {
             return [(ride, margin, margin), (climb, size.width - margin - climb.frame.width, margin),
                     (effort, (size.width - effort.frame.width) / 2, y), (gear, size.width - margin - gear.frame.width, y)]
         }
-        // one bar on each side of the notch, the others in the black band under a 16:9 video
-        let middle = size.width / 2, notch: CGFloat = 98, y = size.height - 48
-        let ride = bar(rideCells, 46, 32), climb = bar(climbCells, 46, 32)
-        let effort = bar(effortCells, 46, 34, white: true, bottom: true), gear = bar(gearCells, 46, 34, bottom: true)
+        // one bar on each side of the notch, the others in the black band under a 16:9 video;
+        // smaller on a small screen, where the first bar would not fit next to the notch
+        let middle = size.width / 2, notch: CGFloat = 98, edge: CGFloat = 6
+        let natural = bar(rideCells, 46, 32).frame.width
+        let scale = min(size.height / 982, (middle - notch - edge) / natural)
+        let height = (46 * scale).rounded(.down), top = 32 * scale, low = 34 * scale, y = size.height - height - 2
+        let ride = bar(rideCells, height, top), climb = bar(climbCells, height, top)
+        let effort = bar(effortCells, height, low, white: true, bottom: true), gear = bar(gearCells, height, low, bottom: true)
         return [(ride, middle - notch - ride.frame.width, 0), (climb, middle + notch, 0),
-                (effort, middle - effort.frame.width / 2, y), (gear, size.width - 6 - gear.frame.width, y)]
+                (effort, middle - effort.frame.width / 2, y), (gear, size.width - edge - gear.frame.width, y)]
+    }
+
+    /// Places of the bars, measured from the top left of the screen. Used by the tests.
+    static func frames(for size: NSSize) -> [NSRect] {
+        layout(for: size).map { NSRect(x: $0.x, y: $0.y, width: $0.view.frame.width, height: $0.view.frame.height) }
     }
 
     private func build() {

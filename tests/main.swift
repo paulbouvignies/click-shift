@@ -127,6 +127,15 @@ try Data("{oops".utf8).write(to: file)
 expect(Buttons.load(from: file), Buttons.defaults, "damaged file")
 try FileManager.default.removeItem(at: file.deletingLastPathComponent())
 
+// MARK: overlay
+
+for (width, height) in [(1280, 800), (1280, 832), (1440, 900), (1470, 956), (1512, 982), (1728, 1117), (1920, 1200), (2560, 1600),
+                        (1280, 720), (1366, 768), (1920, 1080), (2560, 1440), (3840, 2160), (2560, 1080), (3440, 1440), (1024, 768)] {
+    let screen = NSRect(x: 0, y: 0, width: width, height: height), bars = Overlay.frames(for: screen.size)
+    expect(bars.allSatisfy { screen.contains($0) }, true, "bars inside \(width)x\(height) \(bars)")
+    for i in bars.indices { for j in bars.indices where j > i { expect(bars[i].intersects(bars[j]), false, "bars \(i) and \(j) at \(width)x\(height)") } }
+}
+
 // MARK: updates
 
 func release(_ tag: String, _ page: String = "https://github.com/paulbouvignies/click-shift/releases/tag/x") -> Release {

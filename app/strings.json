@@ -17,7 +17,7 @@
     "wake_right": "Gauche connectée. Appuie sur un bouton de la droite.",
     "wake_left": "Droite connectée. Appuie sur un bouton de la gauche.",
     "wake_none": "Appuie sur un bouton de chacune. Si rien ne se passe, ferme Zwift et BikeControl : une manette ne se connecte qu’à une app à la fois.",
-    "wake_off": "Active le Bluetooth de ton Mac.",
+    "wake_off": "Active le Bluetooth de ton ordinateur.",
     "game": "Ouvre MyWhoosh",
     "game_todo": "Connecte ton home trainer et ton cardio dans MyWhoosh, comme d’habitude.",
     "game_done": "MyWhoosh est ouvert.",
@@ -77,7 +77,9 @@
     "left_note": "Pourquoi la manette gauche se coupe ? Zwift la verrouille après environ 50 s. Click Shift la redémarre donc toutes les 40 s, et ses boutons ne répondent pas pendant 5 à 8 s. Garde les vitesses sur la droite.",
     "status_resetting": "Redémarre, quelques secondes…",
     "back": "Retour",
-    "update": "Télécharger la version {n}"
+    "update": "Télécharger la version {n}",
+    "game_small": "Fenêtre MyWhoosh trop petite",
+    "ride_small": "Agrandis la fenêtre de MyWhoosh : certaines valeurs sont trop petites pour être lues."
   },
   "en": {
     "name": "English",
@@ -97,7 +99,7 @@
     "wake_right": "Left one connected. Press a button on the right one.",
     "wake_left": "Right one connected. Press a button on the left one.",
     "wake_none": "Press a button on each one. If nothing happens, close Zwift and BikeControl: a controller connects to one app at a time.",
-    "wake_off": "Turn on Bluetooth on your Mac.",
+    "wake_off": "Turn on Bluetooth on your computer.",
     "game": "Open MyWhoosh",
     "game_todo": "Connect your trainer and heart rate monitor in MyWhoosh, as usual.",
     "game_done": "MyWhoosh is open.",
@@ -157,7 +159,9 @@
     "left_note": "Why does the left controller cut out? Zwift locks it after about 50 s. Click Shift restarts it every 40 s, and its buttons do not answer for 5 to 8 s. Keep gear shifting on the right one.",
     "status_resetting": "Restarting, a few seconds…",
     "back": "Back",
-    "update": "Download version {n}"
+    "update": "Download version {n}",
+    "game_small": "MyWhoosh window too small",
+    "ride_small": "Make the MyWhoosh window larger: some numbers are too small to read."
   },
   "es": {
     "name": "Español",
@@ -177,7 +181,7 @@
     "wake_right": "Izquierdo conectado. Pulsa un botón del derecho.",
     "wake_left": "Derecho conectado. Pulsa un botón del izquierdo.",
     "wake_none": "Pulsa un botón en cada uno. Si no pasa nada, cierra Zwift y BikeControl: un mando solo se conecta a una app a la vez.",
-    "wake_off": "Activa el Bluetooth de tu Mac.",
+    "wake_off": "Activa el Bluetooth de tu ordenador.",
     "game": "Abre MyWhoosh",
     "game_todo": "Conecta tu rodillo y tu pulsómetro en MyWhoosh, como siempre.",
     "game_done": "MyWhoosh está abierto.",
@@ -237,7 +241,9 @@
     "left_note": "¿Por qué se corta el mando izquierdo? Zwift lo bloquea tras unos 50 s. Click Shift lo reinicia cada 40 s y sus botones no responden durante 5 a 8 s. Deja las marchas en el derecho.",
     "status_resetting": "Reiniciando, unos segundos…",
     "back": "Volver",
-    "update": "Descargar la versión {n}"
+    "update": "Descargar la versión {n}",
+    "game_small": "Ventana de MyWhoosh muy pequeña",
+    "ride_small": "Agranda la ventana de MyWhoosh: algunos datos son demasiado pequeños para leerlos."
   },
   "de": {
     "name": "Deutsch",
@@ -257,7 +263,7 @@
     "wake_right": "Links verbunden. Drücke eine Taste am rechten.",
     "wake_left": "Rechts verbunden. Drücke eine Taste am linken.",
     "wake_none": "Drücke an jedem eine Taste. Wenn nichts passiert, schließe Zwift und BikeControl: Ein Controller verbindet sich nur mit einer App.",
-    "wake_off": "Schalte Bluetooth auf deinem Mac ein.",
+    "wake_off": "Schalte Bluetooth auf deinem Computer ein.",
     "game": "Öffne MyWhoosh",
     "game_todo": "Verbinde Rollentrainer und Pulsmesser wie gewohnt in MyWhoosh.",
     "game_done": "MyWhoosh ist geöffnet.",
@@ -317,7 +323,9 @@
     "left_note": "Warum setzt der linke Controller aus? Zwift sperrt ihn nach etwa 50 s. Click Shift startet ihn alle 40 s neu, dann reagieren seine Tasten 5 bis 8 s nicht. Lass die Gänge auf dem rechten.",
     "status_resetting": "Neustart, einige Sekunden…",
     "back": "Zurück",
-    "update": "Version {n} laden"
+    "update": "Version {n} laden",
+    "game_small": "MyWhoosh-Fenster zu klein",
+    "ride_small": "Vergrößere das MyWhoosh-Fenster: Einige Werte sind zu klein zum Lesen."
   },
   "it": {
     "name": "Italiano",
@@ -337,7 +345,7 @@
     "wake_right": "Sinistro collegato. Premi un pulsante del destro.",
     "wake_left": "Destro collegato. Premi un pulsante del sinistro.",
     "wake_none": "Premi un pulsante su ciascuno. Se non succede nulla, chiudi Zwift e BikeControl: un controller si collega a una sola app alla volta.",
-    "wake_off": "Attiva il Bluetooth del tuo Mac.",
+    "wake_off": "Attiva il Bluetooth del tuo computer.",
     "game": "Apri MyWhoosh",
     "game_todo": "Collega rullo e cardiofrequenzimetro in MyWhoosh, come al solito.",
     "game_done": "MyWhoosh è aperto.",
@@ -397,6 +405,8 @@
     "left_note": "Perché il controller sinistro si interrompe? Zwift lo blocca dopo circa 50 s. Click Shift lo riavvia ogni 40 s e i suoi pulsanti non rispondono per 5-8 s. Tieni le marce sul destro.",
     "status_resetting": "Riavvio, qualche secondo…",
     "back": "Indietro",
-    "update": "Scarica la versione {n}"
+    "update": "Scarica la versione {n}",
+    "game_small": "Finestra di MyWhoosh troppo piccola",
+    "ride_small": "Ingrandisci la finestra di MyWhoosh: alcuni dati sono troppo piccoli da leggere."
   }
 }

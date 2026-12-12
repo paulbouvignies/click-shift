@@ -132,7 +132,7 @@
 
 <script>
   const KEYS = { up: "▲", down: "▼", left: "◀", right: "▶", minus: "−", plus: "+", a: "A", b: "B", y: "Y", z: "Z" };
-  const GAME_STYLE = { reading: "ok", waiting: "wait", permission: "bad", error: "bad" };
+  const GAME_STYLE = { reading: "ok", waiting: "wait", small: "wait", permission: "bad", error: "bad" };
   const pucks = {};
   let game = "closed";
   const ORDER = { left: ["up", "down", "left", "right", "minus"], right: ["y", "z", "a", "b", "plus"] };
@@ -195,7 +195,7 @@
     document.getElementById("reset").disabled = sorted(config.mapping) === sorted(config.defaults);
   }
   // the app (main.swift) answers with receive()
-  const send = message => window.webkit?.messageHandlers.app.postMessage(message);
+  const send = message => (window.webkit?.messageHandlers.app ?? window.chrome?.webview)?.postMessage(message);  // Mac, Windows
   const save = mapping => send({ type: "mapping", mapping });
   function assign(name, action) {
     const mapping = { ...config.mapping };
@@ -273,7 +273,7 @@
   function showWelcome() {
     const on = side => ["connected", "resetting"].includes(pucks[side]?.status);
     const left = on("left"), right = on("right"), pair = left && right;
-    const open = ["waiting", "reading"].includes(game), riding = game === "reading";
+    const open = ["waiting", "reading", "small"].includes(game), riding = ["reading", "small"].includes(game);
     const step = (id, done, number, text) => {
       const e = document.getElementById(id);
       if (done && !e.classList.contains("done")) move([e.querySelector("i")], { scale: [.4, 1.25, 1] }, { duration: 380 });
@@ -284,7 +284,7 @@
     const off = pucks.left?.status === "off";
     step("step-pucks", pair, 1, t(pair ? "wake_both" : off ? "wake_off" : left ? "wake_right" : right ? "wake_left" : "wake_none"));
     step("step-game", open, 2, t(open ? "game_done" : "game_todo"));
-    step("step-ride", riding, 3, t(riding ? "ride_done" : "ride_todo"));
+    step("step-ride", riding, 3, t(game === "small" ? "ride_small" : riding ? "ride_done" : "ride_todo"));
     document.querySelector("#welcome h1").textContent = t(pair && riding ? "ready" : pair ? "connected" : "connect");
     if (pair && riding && !ready) roll();
     ready = pair && riding;
