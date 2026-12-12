@@ -1,0 +1,38 @@
+# Builds the Windows app on a Windows computer of GitHub, runs its tests and opens it once.
+# The .exe is in the "Artifacts" part of the run.
+name: Windows
+
+on:
+  push:
+    paths: ["windows/**", "app/ui.html", "app/strings.json", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet run --project windows/tests
+      - name: Build
+        run: dotnet publish windows/ClickShift.csproj -c Release -o dist
+      - name: Open once
+        shell: pwsh
+        run: |
+          $app = Start-Process "dist/Click Shift.exe" "--smoke-test" -PassThru
+          $null = $app.Handle  # without this, the exit code is lost
+          if (-not $app.WaitForExit(90000)) { $app.Kill(); $code = "timeout" } else { $code = $app.ExitCode }
+          Get-Content "$env:APPDATA/Click Shift/log.txt"
+          if ($code -ne 0) { throw "Click Shift ended with $code" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Click-Shift-Windows
+          path: dist/Click Shift.exe
+          if-no-files-found: error

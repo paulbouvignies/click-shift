@@ -46,6 +46,16 @@ open "Click Shift.app"
 
 `sh app/package.sh` builds the `.dmg` file.
 
+### Windows
+
+A Windows version is in `windows/`. It builds, but it has never run on a real PC with the controllers and MyWhoosh, so there is no download yet. With the [.NET 10 SDK](https://dotnet.microsoft.com/download), on a Mac or on Windows:
+
+```sh
+sh windows/build.sh
+```
+
+This makes `dist/windows/Click Shift.exe`.
+
 ### Versions
 
 The changes are listed in [CHANGELOG.md](CHANGELOG.md), and the version is shown at the bottom of the app window. To prepare a new version, describe the changes under "Unreleased", then run `sh app/release.sh 0.2.0`.
@@ -97,11 +107,12 @@ Run the tests with:
 sh tests/run.sh
 ```
 
-`python/` holds the first version of the controller and reader code. It no longer runs as an app. It is kept as a starting point for a Windows version.
+`python/` holds the first version of the controller and reader code. It no longer runs as an app.
 
 ## Limits
 
 - The reader relies on the place and font of the MyWhoosh HUD. A game update can break it: the zones are at the top of `Reader.swift`.
+- Keep the MyWhoosh window at least 1280 pixels wide. Below that, the small numbers cannot always be read.
 - Keep the mini map visible in MyWhoosh. The grade, power zone and elevation are read from there.
 - The elevation graph has no scale, because MyWhoosh does not show one.
 - The left controller is locked by Zwift and stops after about 50 seconds. Click Shift restarts it every 40 seconds, so its buttons do not answer for a few seconds each time. Keep gear shifting on the right one.

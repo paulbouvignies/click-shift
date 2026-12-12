@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Click Shift</AssemblyName>
+    <RootNamespace>ClickShift</RootNamespace>
+    <Version>0.1.0</Version>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <PathMap>$(MSBuildProjectDirectory)=/windows</PathMap>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <!-- shared with the Mac app -->
+    <EmbeddedResource Include="../app/ui.html" LogicalName="ui.html" />
+    <EmbeddedResource Include="../app/strings.json" LogicalName="strings.json" />
+    <EmbeddedResource Include="templates.txt" LogicalName="templates.txt" />
+    <Resource Include="../fonts/HudSemiBold.ttf" Link="fonts/HudSemiBold.ttf" />
+    <Resource Include="../fonts/HudExtraBold.ttf" Link="fonts/HudExtraBold.ttf" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.*" />
+  </ItemGroup>
+</Project>
