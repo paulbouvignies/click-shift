@@ -24,12 +24,13 @@ NOTES=$(awk '/^## /{on = ($0 == "## Unreleased"); next} on' CHANGELOG.md)
 
 sh tests/run.sh
 # from here, undo the changes to these files if a step fails
-trap 'git checkout -q HEAD -- CHANGELOG.md app/Info.plist; echo "Stopped, nothing was changed." >&2' EXIT
+trap 'git checkout -q HEAD -- CHANGELOG.md app/Info.plist windows/ClickShift.csproj; echo "Stopped, nothing was changed." >&2' EXIT
 awk -v title="## $VERSION ($(date +%Y-%m-%d))" '{print} $0 == "## Unreleased" {print ""; print title}' CHANGELOG.md > CHANGELOG.new
 mv CHANGELOG.new CHANGELOG.md
 /usr/libexec/PlistBuddy -c "Set CFBundleShortVersionString $VERSION" app/Info.plist
+sed -i '' "s#<Version>.*</Version>#<Version>$VERSION</Version>#" windows/ClickShift.csproj
 sh app/package.sh
-git commit -q -m "Version $VERSION" CHANGELOG.md app/Info.plist
+git commit -q -m "Version $VERSION" CHANGELOG.md app/Info.plist windows/ClickShift.csproj
 git tag -a "v$VERSION" -m "Click Shift $VERSION"
 trap - EXIT
 echo "$NOTES" > "dist/notes-$VERSION.md"
