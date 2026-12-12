@@ -28,9 +28,20 @@ jobs:
         run: |
           $app = Start-Process "dist/Click Shift.exe" "--smoke-test" -PassThru
           $null = $app.Handle  # without this, the exit code is lost
+          Start-Sleep 14
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$PWD/screen.png")
           if (-not $app.WaitForExit(90000)) { $app.Kill(); $code = "timeout" } else { $code = $app.ExitCode }
           Get-Content "$env:APPDATA/Click Shift/log.txt"
           if ($code -ne 0) { throw "Click Shift ended with $code" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Screen
+          path: screen.png
       - uses: actions/upload-artifact@v4
         with:
           name: Click-Shift-Windows

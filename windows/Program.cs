@@ -20,17 +20,15 @@ static class Program
         Log.Start();
         Log.Write($"Click Shift {Settings.Version}, {Environment.OSVersion}");
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write($"crash: {e.ExceptionObject}");
-        var app = new Application();
-        // used by the automatic build: open everything, then quit
-        if (arguments is ["--smoke-test"]) _ = SmokeTest(app);
-        return app.Run(new MainWindow());
-    }
-
-    static async Task SmokeTest(Application app)
-    {
-        await Task.Delay(15000);
-        Log.Write("smoke test done");
-        app.Shutdown(((MainWindow)app.MainWindow).PageReady ? 0 : 3);
+        // the overlay has its own windows: without this, they would keep the app open
+        var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+        var window = new MainWindow();
+        // used by the automatic build: show everything, then close the window
+        bool test = arguments is ["--smoke-test"];
+        if (test) window.Loaded += async (_, _) => await window.SmokeTest();
+        app.Run(window);
+        Log.Write("closed");
+        return test && !window.PageReady ? 3 : 0;
     }
 }
 
@@ -51,6 +49,23 @@ sealed class MainWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         overlay = new Overlay(() => watcher.Window);
         Loaded += async (_, _) => await Start();
+    }
+
+    public async Task SmokeTest()
+    {
+        await Task.Delay(8000);
+        var values = new RideValues
+        {
+            ["speed"] = "31", ["distance"] = "12.4", ["time"] = "32:33", ["grade"] = "4", ["heart_rate"] = "148", ["power"] = "236",
+            ["zone"] = "4", ["cadence"] = "88", ["gear"] = "15", Profile = new([10, 20, 15, 40, 70, 60, 90, 80], 0.2),
+        };
+        for (int i = 0; i < 12; i++)
+        {
+            overlay.Update(values);
+            await Task.Delay(1000);
+        }
+        Log.Write("smoke test done");
+        Close();
     }
 
     async Task Start()
