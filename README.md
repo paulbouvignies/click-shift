@@ -48,7 +48,9 @@ open "Click Shift.app"
 
 ### Windows
 
-A Windows version is in `windows/`. It builds, but it has never run on a real PC with the controllers and MyWhoosh, so there is no download yet. With the [.NET 10 SDK](https://dotnet.microsoft.com/download), on a Mac or on Windows:
+An experimental version for 64-bit Windows 10 and 11 is in the [latest release](https://github.com/paulbouvignies/click-shift/releases/latest): download the `.exe` file and open it. It opens and shows the overlay, but it has never been tried with the controllers or with MyWhoosh. Windows can show a warning, because the file is not signed: choose **More info**, then **Run anyway**. The log is in `%AppData%\Click Shift\log.txt`.
+
+The code is in `windows/`. To build it with the [.NET 10 SDK](https://dotnet.microsoft.com/download), on a Mac or on Windows:
 
 ```sh
 sh windows/build.sh
