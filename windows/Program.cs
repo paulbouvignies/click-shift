@@ -45,7 +45,9 @@ sealed class MainWindow : Window
     public MainWindow()
     {
         (Title, ResizeMode, SizeToContent) = ("Click Shift", ResizeMode.CanMinimize, SizeToContent.WidthAndHeight);
-        (web.Width, web.Height, Content) = (820, 740, web);
+        // smaller on a low screen, with room for the title bar
+        double scale = Math.Min(1, (SystemParameters.WorkArea.Height - 48) / 740);
+        (web.Width, web.Height, web.ZoomFactor, Content) = (820 * scale, 740 * scale, scale, web);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         overlay = new Overlay(() => watcher.Window);
         Loaded += async (_, _) => await Start();
